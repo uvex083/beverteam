@@ -21,7 +21,23 @@ $body = preg_replace_callback('~<img\b([^>]*?)\ssrc="(/upload/[^"]+\.(?:jpe?g|pn
 }, $body);
 $body = preg_replace(['~<table\b~i', '~</table>~i'], ['<div class="tbl"><table', '</table></div>'], $body);
 $prods = array_values(array_filter(array_map(fn($id) => bt_product((string)$id), (array)($arResult['PROPERTIES']['PRODUCTS']['VALUE'] ?? []))));
-if ($prods) {
+// товары внутри текста перед подзаголовком из поля статьи; подзаголовок не нашёлся, блок внизу, как раньше
+$inline = false;
+$before = trim((string)($arResult['PROPERTIES']['PRODUCTS_BEFORE']['~VALUE'] ?? ''));
+if ($prods && $before !== '') {
+    $norm = fn($s) => mb_strtolower(trim(preg_replace('~[\s\x{00A0}]+~u', ' ', html_entity_decode(strip_tags((string)$s)))));
+    $title = trim((string)($arResult['PROPERTIES']['PRODUCTS_TITLE']['~VALUE'] ?? '')) ?: 'Товары из статьи';
+    $body = preg_replace_callback('~<h2\b[^>]*>(.*?)</h2>~si', function ($m) use (&$inline, $norm, $before, $prods, $title, $e) {
+        if ($inline || $norm($m[1]) !== $norm($before)) {
+            return $m[0];
+        }
+        $inline = true;
+        return '<section class="post__inprods" aria-label="' . $e($title) . '"><div class="display h3 th th3">' . $e($title) . '</div>'
+            . '<p class="post__inprods-sub">Доставка по Екатеринбургу и по России через СДЭК</p>'
+            . '<div class="grid g3' . (count($prods) < 3 ? ' is-' . count($prods) : '') . '">' . implode('', array_map('bt_card', array_slice($prods, 0, 3))) . '</div></section>' . $m[0];
+    }, $body);
+}
+if ($prods && !$inline) {
     $toc[] = ['prods', 'Товары из статьи', 2];
 }
 $tree = [];
@@ -34,8 +50,8 @@ foreach ($toc as [$id, $t, $lv]) {
 }
 $promo = bt_journal_promo((int)$arResult['IBLOCK_SECTION_ID']);
 // без оглавления справа товар статьи: привязанный или первый по ссылке из текста
-$side = count($tree) < 2 ? ($prods[0] ?? null) : null;
-if (count($tree) < 2 && !$side && preg_match('~href="(?:https?://(?:www\.)?beverteam\.ru)?(/catalog/product/[^/"?#]+/)~i', $body, $pm)) {
+$side = count($tree) < 2 && !$inline ? ($prods[0] ?? null) : null;
+if (count($tree) < 2 && !$side && !$inline && preg_match('~href="(?:https?://(?:www\.)?beverteam\.ru)?(/catalog/product/[^/"?#]+/)~i', $body, $pm)) {
     foreach (bt_catalog_data() as $list) {
         foreach ($list as $m) {
             if (($m['url'] ?? '') === $pm[1]) {
@@ -76,7 +92,7 @@ $pic = bt_img($arResult['DETAIL_PICTURE']['ID'] ?? ($arResult['PREVIEW_PICTURE']
     <?php if ($pic): ?><figure class="post__ph"><img src="<?= $e($pic) ?>" alt="<?= $e($arResult['~NAME']) ?>"></figure><?php endif ?>
     <div class="post__body" itemprop="articleBody"><?= $body ?></div>
     <?php $dup = $side && count($prods) === 1 ? ' is-dup' : ''; ?>
-    <?php if ($prods): ?>
+    <?php if ($prods && !$inline): ?>
     <section class="post__prods<?= $dup ?>" id="prods" aria-labelledby="prodsT">
       <div class="display h3 th th3" id="prodsT">Товары из статьи</div>
       <div class="grid g3"><?php foreach ($prods as $m) echo bt_card($m) ?></div>
