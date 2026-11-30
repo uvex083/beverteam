@@ -133,10 +133,11 @@ window.BT_idpHtml = label => { const back=encodeURIComponent(location.pathname+l
   return `<div class="idp--row"><b>${label}</b><div class="idp">${IDP.map(p=>
   `<a class="${p.cls}" href="${href(p)}" rel="nofollow" title="${p.t}" aria-label="Войти через ${p.t}">${IDP_LOGO[p.cls]||p.m}</a>`).join('')}</div></div>`; };
 window.BT_authUpdate = () => {
+  document.getElementById('burger')?.classList.toggle('is-auth',!!USER);
   const a=document.querySelector('.hact[href="/personal/"]'); if(!a) return;
   const l=a.querySelector('span:not(.cnt)');
-  if(USER){ a.classList.add('is-auth'); if(l) l.textContent=(USER.name||'').split(' ')[0]||'Кабинет'; a.title=USER.email||''; }
-  else { a.classList.remove('is-auth'); if(l) l.textContent='Кабинет'; a.removeAttribute('title'); }
+  if(USER){ a.classList.add('is-auth'); if(l) l.textContent=(USER.name||'').split(' ')[0]||'Кабинет'; a.title=USER.email||''; a.setAttribute('aria-label','Кабинет, вы вошли'); }
+  else { a.classList.remove('is-auth'); if(l) l.textContent='Кабинет'; a.removeAttribute('title'); a.setAttribute('aria-label','Кабинет, войти'); }
 };
 I.repeat='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 16"/><path d="M4 20v-4h4"/></svg>';
 I.calendar='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
