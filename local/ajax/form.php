@@ -55,6 +55,12 @@ if ((string)$req->getPost('website') !== '') {
     bt_ip_hit('BT_HONEYPOT', 'form:' . mb_substr($form, 0, 40));
     $out(200, ['ok' => true, 'goal' => false]);
 }
+// человек не заполнит форму быстрее 3 с после открытия страницы; без поля t — старый скрипт из кэша, пропускаем
+$t = (string)$req->getPost('t');
+if ($t !== '' && (int)$t < 3000) {
+    bt_ip_hit('BT_TOO_FAST', 'form:' . mb_substr($form, 0, 40));
+    $out(200, ['ok' => true, 'goal' => false]);
+}
 
 $errors = [];
 foreach ($rules[$form] as $k) {

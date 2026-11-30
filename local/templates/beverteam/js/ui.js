@@ -1136,7 +1136,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const btn=f.querySelector('button[type=submit]'), fd=new FormData(f);
     /* код формы — папка заявок в админке и цель Метрики: одна форма — одна цель */
     const topic=String(fd.get('topic')||''), g=f.dataset.goal||goalOf(f.dataset.form,topic);
-    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g);
+    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g); fd.append('t',Math.round(performance.now()));
     f.dataset.busy='1'; if(btn) btn.disabled=true;
     try{
       const r=await fetch('/local/ajax/form.php',{method:'POST',body:fd,credentials:'same-origin'});
