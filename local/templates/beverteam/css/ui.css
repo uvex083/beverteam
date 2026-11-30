@@ -3005,6 +3005,13 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .seor__pages{display:flex;flex-wrap:wrap;gap:8px 20px;padding:16px 20px;margin-bottom:14px;font-size:14px}
 .seor__pages>b{flex-basis:100%}
 .seor__pages .muted{display:inline;margin-left:6px}
+.zz__hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin:28px 0 12px}
+.zz__alert{background:var(--lime-soft);border-color:var(--lime-d)}
+.seor .tbl tr.zz__new td{background:#FAFCEB}
+.zz td>.status{display:inline-flex;margin-bottom:6px}
+.zz__msg{max-width:340px;overflow-wrap:anywhere}
+.zz td a{overflow-wrap:anywhere}
+@media(max-width:700px){.seor .zz__tbl{min-width:0}.zz__tbl thead{display:none}.zz__tbl,.zz__tbl tbody,.zz__tbl tr,.zz__tbl td{display:block}.zz__tbl tr{border-bottom:1px solid var(--line)}.zz__tbl tr:last-child{border-bottom:0}.zz__tbl td{border:0;padding:3px 16px}.zz__tbl td:first-child{padding-top:14px}.zz__tbl td:last-child{padding-bottom:14px}}
 .seor__foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-top:28px}
 .seor__set{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px}
 .seor__set .field{margin:0;padding-bottom:0;width:120px}
