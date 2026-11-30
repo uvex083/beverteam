@@ -21,20 +21,25 @@ $body = preg_replace_callback('~<img\b([^>]*?)\ssrc="(/upload/[^"]+\.(?:jpe?g|pn
 }, $body);
 $body = preg_replace(['~<table\b~i', '~</table>~i'], ['<div class="tbl"><table', '</table></div>'], $body);
 $prods = array_values(array_filter(array_map(fn($id) => bt_product((string)$id), (array)($arResult['PROPERTIES']['PRODUCTS']['VALUE'] ?? []))));
+// карточка-ссылка для подборок в статье: без корзины, вся ведёт в товар
+$mini = fn($p) => '<article class="pc pc--mini" data-pc="' . $e($p['id']) . '"><a class="pc__lnk" href="' . $e($p['url']) . '">'
+    . '<span class="pc__ph">' . ($p['img'] ? '<img src="' . $e($p['img']) . '" alt="" loading="lazy" decoding="async">' : '') . '</span>'
+    . '<span class="pc__t"><span>' . $e($p['n']) . '</span></span><span class="pc__pr">' . (!empty($p['old']) ? '<span class="price--old">' . bt_fmt($p['old']) . '</span>' : '')
+    . '<span class="price">' . ($p['p'] ? bt_fmt($p['p']) : 'По запросу') . (!empty($p['unit']) ? '<s>' . $e($p['unit']) . '</s>' : (!empty($p['bulk']) ? '<s>за кг</s>' : '')) . '</span></span></a></article>';
 // товары внутри текста перед подзаголовком из поля статьи; подзаголовок не нашёлся, блок внизу, как раньше
 $inline = false;
 $before = trim((string)($arResult['PROPERTIES']['PRODUCTS_BEFORE']['~VALUE'] ?? ''));
 if ($prods && $before !== '') {
     $norm = fn($s) => mb_strtolower(trim(preg_replace('~[\s\x{00A0}]+~u', ' ', html_entity_decode(strip_tags((string)$s)))));
     $title = trim((string)($arResult['PROPERTIES']['PRODUCTS_TITLE']['~VALUE'] ?? '')) ?: 'Товары из статьи';
-    $body = preg_replace_callback('~<h2\b[^>]*>(.*?)</h2>~si', function ($m) use (&$inline, $norm, $before, $prods, $title, $e) {
+    $body = preg_replace_callback('~<h2\b[^>]*>(.*?)</h2>~si', function ($m) use (&$inline, $norm, $before, $prods, $title, $e, $mini) {
         if ($inline || $norm($m[1]) !== $norm($before)) {
             return $m[0];
         }
         $inline = true;
         return '<section class="post__inprods" aria-label="' . $e($title) . '"><div class="display h3 th th3">' . $e($title) . '</div>'
             . '<p class="post__inprods-sub">Доставка по Екатеринбургу и по России через СДЭК</p>'
-            . '<div class="grid g3' . (count($prods) < 3 ? ' is-' . count($prods) : '') . '">' . implode('', array_map('bt_card', array_slice($prods, 0, 3))) . '</div></section>' . $m[0];
+            . '<div class="grid g3' . (count($prods) < 3 ? ' is-' . count($prods) : '') . '">' . implode('', array_map($mini, array_slice($prods, 0, 3))) . '</div></section>' . $m[0];
     }, $body);
 }
 if ($prods && !$inline) {
@@ -120,7 +125,7 @@ $pic = bt_img($arResult['DETAIL_PICTURE']['ID'] ?? ($arResult['PREVIEW_PICTURE']
       </nav>
       <?php endif ?>
       <?php if ($side): ?>
-      <div class="post__card<?= $dup ?>"><?= bt_card($side) ?></div>
+      <div class="post__card<?= $dup ?>"><?= $mini($side) ?></div>
       <?php elseif ($promo): ?>
       <a class="post__promo" href="<?= $e($promo['link']) ?>">
         <?php if ($promo['img']): ?><img src="<?= $e($promo['img']) ?>" alt="" width="52" height="52" loading="lazy"><?php endif ?>
