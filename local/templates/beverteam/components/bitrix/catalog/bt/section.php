@@ -82,7 +82,7 @@ if (!isset($_GET['set_filter']) && preg_grep('~^btFilter_~', array_keys($_GET)))
           'ELEMENT_SORT_FIELD' => $sorts[$sortKey][1], 'ELEMENT_SORT_ORDER' => $sorts[$sortKey][2], 'ELEMENT_SORT_FIELD2' => 'ID', 'ELEMENT_SORT_ORDER2' => 'ASC',
           'PAGE_ELEMENT_COUNT' => $arParams['PAGE_ELEMENT_COUNT'], 'PRICE_CODE' => $arParams['PRICE_CODE'], 'PROPERTY_CODE' => [], 'OFFERS_LIMIT' => 0,
           'SET_TITLE' => $section ? 'Y' : 'N', 'SET_BROWSER_TITLE' => 'Y', 'SET_META_DESCRIPTION' => 'Y', 'ADD_SECTIONS_CHAIN' => $section ? 'Y' : 'N',
-          'SET_STATUS_404' => 'Y', 'SHOW_404' => 'Y', 'SET_LAST_MODIFIED' => 'Y', 'CACHE_FILTER' => 'Y',
+          'SET_STATUS_404' => 'Y', 'SHOW_404' => 'Y', 'SET_LAST_MODIFIED' => 'N', 'CACHE_FILTER' => 'Y',
           'DISPLAY_TOP_PAGER' => 'N', 'DISPLAY_BOTTOM_PAGER' => 'N', 'HIDE_NOT_AVAILABLE' => 'N', 'COMPATIBLE_MODE' => 'N',
           'SECTION_URL' => $sectionUrl, 'DETAIL_URL' => $folder . $arResult['URL_TEMPLATES']['element'],
       ] + $cache, $component, ['HIDE_ICONS' => 'Y']) ?>

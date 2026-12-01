@@ -41,7 +41,7 @@ $APPLICATION->IncludeComponent('bitrix:catalog', 'bt', [
     'FILE_404' => '',
     'ADD_SECTIONS_CHAIN' => 'Y',
     'ADD_ELEMENT_CHAIN' => 'Y',
-    'SET_LAST_MODIFIED' => 'Y',
+    'SET_LAST_MODIFIED' => 'N',
     'CACHE_TYPE' => 'A',
     'CACHE_TIME' => 36000000,
     'CACHE_FILTER' => 'Y',
