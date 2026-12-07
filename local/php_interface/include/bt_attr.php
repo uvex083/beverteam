@@ -11,6 +11,20 @@ const COOKIE = 'bt_src';
 const DAYS = 180;
 // вход из поиска на эти страницы считаем брендовым запросом (ищут компанию по названию)
 const BRAND_PAGES = ['/', '/kontakty/', '/o-kompanii/', '/otzyvy-o-nas/'];
+// источники, за которые платится вознаграждение
+const PAID = ['organic', 'ai'];
+// ИИ-ассистенты: сайт перехода или значение utm_source (ChatGPT ставит utm_source=chatgpt.com)
+const AI = [
+    'chatgpt' => '/^(chatgpt(\.com)?|chat\.openai\.com)$/',
+    'perplexity' => '/^perplexity(\.ai)?$/',
+    'gemini' => '/^gemini(\.google\.com)?$/',
+    'copilot' => '/^copilot(\.microsoft\.com|\.cloud\.microsoft|\.com)?$/',
+    'claude' => '/^claude(\.ai)?$/',
+    'deepseek' => '/^(chat\.)?deepseek(\.com)?$/',
+    'alice' => '/^alice(\.yandex\.ru)?$/',
+    'gigachat' => '/^(giga\.chat|gigachat(\.ru)?)$/',
+    'grok' => '/^grok(\.com)?$/',
+];
 
 class Table extends \Bitrix\Main\ORM\Data\DataManager
 {
@@ -26,7 +40,7 @@ class Table extends \Bitrix\Main\ORM\Data\DataManager
             new Fields\StringField('TYPE', ['required' => true, 'size' => 10]),        // visit | order | lead
             new Fields\IntegerField('ENTITY_ID', ['default_value' => 0]),
             new Fields\DatetimeField('CREATED'),
-            new Fields\StringField('SOURCE', ['size' => 20]),                           // organic | ads | utm | referral | direct
+            new Fields\StringField('SOURCE', ['size' => 20]),                           // organic | ai | ads | utm | referral | direct
             new Fields\StringField('ENGINE', ['size' => 20]),
             new Fields\StringField('LANDING', ['size' => 255]),
             new Fields\StringField('REF_HOST', ['size' => 100]),
@@ -39,6 +53,17 @@ class Table extends \Bitrix\Main\ORM\Data\DataManager
             new Fields\DatetimeField('PHRASE_AT', ['nullable' => true]),
         ];
     }
+}
+
+function ai(string $v): string
+{
+    $v = preg_replace('/^www\./', '', strtolower(trim($v)));
+    foreach (AI as $e => $re) {
+        if ($v !== '' && preg_match($re, $v)) {
+            return $e;
+        }
+    }
+    return '';
 }
 
 // null — прямой заход, переход внутри сайта или служебный сайт (оплата, вход, почта)
@@ -57,6 +82,9 @@ function classify(string $ref, array $get, string $host, string $path = '/', boo
     $refHost = preg_replace('/^www\./', '', strtolower((string)parse_url($ref, PHP_URL_HOST)));
     // метки на ссылках внутри своего сайта источник не меняют
     if (!$own($refHost)) {
+        if ($e = ai($refHost) ?: ai((string)($get['utm_source'] ?? ''))) {
+            return ['s' => 'ai', 'e' => $e, 'r' => $refHost];
+        }
         $medium = strtolower((string)($get['utm_medium'] ?? ''));
         if (isset($get['yclid']) || isset($get['gclid']) || preg_match('/^(cpc|ppc|cpm|paid|cpa)/', $medium)) {
             return ['s' => 'ads', 'e' => isset($get['gclid']) ? 'google' : (isset($get['yclid']) ? 'yandex' : (string)($get['utm_source'] ?? '')), 'r' => $refHost];
@@ -133,7 +161,7 @@ function track(): void
     $_COOKIE[COOKIE] = $val;
     // обновление страницы и возврат «назад» в выдачу в течение 30 минут — тот же вход
     $same = $prev && $prev['s'] === $c['s'] && $prev['e'] === $c['e'] && $prev['l'] === $c['l'] && $c['t'] - $prev['t'] < 1800;
-    if ($c['s'] === 'organic' && !$same) {
+    if (in_array($c['s'], PAID, true) && !$same) {
         add('visit', 0, $c);
     }
 }
@@ -195,8 +223,10 @@ function withDelivery(): bool
     return Option::get('bt', 'seo_with_delivery', 'N') === 'Y';
 }
 
-const ENGINES = ['yandex' => 'Яндекс', 'google' => 'Google', 'bing' => 'Bing', 'mail' => 'Mail.ru', 'duckduckgo' => 'DuckDuckGo', 'rambler' => 'Рамблер', 'yahoo' => 'Yahoo'];
-const SOURCES = ['organic' => 'Поиск', 'ads' => 'Реклама', 'utm' => 'Ссылка с меткой', 'referral' => 'Переход с сайта', 'direct' => 'Прямой заход'];
+const ENGINES = ['yandex' => 'Яндекс', 'google' => 'Google', 'bing' => 'Bing', 'mail' => 'Mail.ru', 'duckduckgo' => 'DuckDuckGo', 'rambler' => 'Рамблер', 'yahoo' => 'Yahoo',
+    'chatgpt' => 'ChatGPT', 'perplexity' => 'Perplexity', 'gemini' => 'Gemini', 'copilot' => 'Copilot', 'claude' => 'Claude', 'deepseek' => 'DeepSeek',
+    'alice' => 'Алиса', 'gigachat' => 'GigaChat', 'grok' => 'Grok'];
+const SOURCES = ['organic' => 'Поиск', 'ai' => 'ИИ-ассистент', 'ads' => 'Реклама', 'utm' => 'Ссылка с меткой', 'referral' => 'Переход с сайта', 'direct' => 'Прямой заход'];
 
 function filter(array $q): array
 {
@@ -215,7 +245,7 @@ function report(string $type, array $f): array
         '>=CREATED' => new DateTime($f['from'] . ' 00:00:00', 'Y-m-d H:i:s'),
         '<=CREATED' => new DateTime($f['to'] . ' 23:59:59', 'Y-m-d H:i:s')];
     if ($f['src'] === 'organic') {
-        $flt['=SOURCE'] = 'organic';
+        $flt['@SOURCE'] = PAID;
     }
     $rows = [];
     foreach (Table::getList(['filter' => $flt, 'order' => ['CREATED' => 'DESC', 'ID' => 'DESC']])->fetchAll() as $r) {
@@ -255,7 +285,7 @@ function report(string $type, array $f): array
     }
     foreach ($rows as &$r) {
         $id = (int)$r['ENTITY_ID'];
-        $why = $r['SOURCE'] !== 'organic' ? 'не из поиска' : ($r['BRAND'] === 'Y' ? 'брендовый запрос' : '');
+        $why = !in_array($r['SOURCE'], PAID, true) ? 'не из поиска и не от ИИ' : ($r['BRAND'] === 'Y' ? 'брендовый запрос' : '');
         $r['BASE'] = 0.0;
         if ($type === 'order') {
             $o = $orders[$id] ?? null;

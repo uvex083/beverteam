@@ -39,14 +39,14 @@ $brand = function (array $r) use ($e) {
 ?>
 <div class="wrap seor">
   <div class="pagehead"><h1 class="display h1"><?php $APPLICATION->ShowTitle(false) ?></h1>
-    <p class="sub">Заказы и заявки посетителей, пришедших из поиска по небрендовому запросу. Вознаграждение — <?= $e(str_replace('.', ',', (string)$pct)) ?>% от <?= Attr\withDelivery() ? 'суммы заказа с доставкой' : 'суммы товаров без доставки' ?>.</p></div>
+    <p class="sub">Заказы и заявки посетителей, пришедших из поиска по небрендовому запросу или по ссылке ИИ-ассистента (ChatGPT, Алиса, Perplexity и др.). Вознаграждение — <?= $e(str_replace('.', ',', (string)$pct)) ?>% от <?= Attr\withDelivery() ? 'суммы заказа с доставкой' : 'суммы товаров без доставки' ?>.</p></div>
 
   <form class="seor__filter card" method="get">
     <input type="hidden" name="tab" value="<?= $e($tab) ?>">
     <div class="field"><label for="sfFrom">С</label><input id="sfFrom" type="date" name="from" value="<?= $e($f['from']) ?>"></div>
     <div class="field"><label for="sfTo">По</label><input id="sfTo" type="date" name="to" value="<?= $e($f['to']) ?>"></div>
     <div class="field"><label for="sfSrc">Источник</label><select id="sfSrc" name="src">
-      <option value="organic"<?= $f['src'] === 'organic' ? ' selected' : '' ?>>Только поиск</option><option value="all"<?= $f['src'] === 'all' ? ' selected' : '' ?>>Все источники</option></select></div>
+      <option value="organic"<?= $f['src'] === 'organic' ? ' selected' : '' ?>>Поиск и ИИ-ассистенты</option><option value="all"<?= $f['src'] === 'all' ? ' selected' : '' ?>>Все источники</option></select></div>
     <div class="field"><label for="sfBrand">Запрос</label><select id="sfBrand" name="brand">
       <option value="nonbrand"<?= $f['brand'] === 'nonbrand' ? ' selected' : '' ?>>Не брендовый</option><option value="brand"<?= $f['brand'] === 'brand' ? ' selected' : '' ?>>Брендовый</option><option value="all"<?= $f['brand'] === 'all' ? ' selected' : '' ?>>Любой</option></select></div>
     <button class="btn" type="submit">Показать</button>
@@ -54,7 +54,7 @@ $brand = function (array $r) use ($e) {
   </form>
 
   <div class="seor__sum">
-    <div class="card"><span class="muted">Входы из поиска</span><b><?= count($visits) ?></b><span class="muted">по выбранному запросу</span></div>
+    <div class="card"><span class="muted">Входы из поиска и ИИ</span><b><?= count($visits) ?></b><span class="muted">по выбранному запросу</span></div>
     <div class="card"><span class="muted">Засчитано заказов</span><b><?= $to['n'] ?></b><span class="muted">на <?= $rub($to['base']) ?></span></div>
     <div class="card"><span class="muted">Засчитано заявок</span><b><?= $tl['n'] ?></b><span class="muted">на <?= $rub($tl['base']) ?></span></div>
     <div class="card seor__fee"><span>Вознаграждение <?= $e(str_replace('.', ',', (string)$pct)) ?>%</span><b><?= $rub($to['fee'] + $tl['fee']) ?></b><span>заказы <?= $rub($to['fee']) ?> · заявки <?= $rub($tl['fee']) ?></span></div>

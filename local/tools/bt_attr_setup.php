@@ -28,6 +28,15 @@ if (!$conn->isTableExists($t)) {
         }
     }
 }
+// переходы от ИИ-ассистентов, записанные до появления источника ai
+if ($conn->isTableExists($t)) {
+    foreach (\Bt\Attr\Table::getList(['filter' => ['@SOURCE' => ['utm', 'referral']], 'select' => ['ID', 'TYPE', 'ENTITY_ID', 'ENGINE', 'REF_HOST']])->fetchAll() as $r) {
+        if ($e = \Bt\Attr\ai((string)$r['REF_HOST']) ?: \Bt\Attr\ai((string)$r['ENGINE'])) {
+            echo ($apply ? '' : '[show] ') . "{$r['TYPE']} {$r['ENTITY_ID']}: {$r['ENGINE']} {$r['REF_HOST']} -> ai/$e\n";
+            $apply and \Bt\Attr\Table::update($r['ID'], ['SOURCE' => 'ai', 'ENGINE' => $e]);
+        }
+    }
+}
 // токен Метрики — файл вне сайта, не в гите и не в базе
 $file = dirname($_SERVER['DOCUMENT_ROOT'], 2) . '/secrets/metrika.token';
 if (\Bitrix\Main\Config\Option::get('bt', 'metrika_token_file', '') !== $file) {
