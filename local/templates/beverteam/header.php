@@ -25,7 +25,7 @@ $msgr = function (string $cls = '') {
     }
     return '<div class="msgr ' . $cls . '">' . $html . '</div>';
 };
-$logo = '<img src="' . SITE_TEMPLATE_PATH . '/brand/logo-bevertim-white.svg" width="162" height="34" alt="Бэвертим">';
+$logo = '<img src="' . SITE_TEMPLATE_PATH . '/brand/logo-bevertim-white.svg" width="162" height="34" alt="Бэвертим">' . bt_logo_hat();
 $home = $APPLICATION->GetCurPage(false) === '/';
 ?><!DOCTYPE html>
 <html lang="ru" prefix="og: https://ogp.me/ns# product: https://ogp.me/ns/product#">

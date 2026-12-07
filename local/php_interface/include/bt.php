@@ -169,6 +169,54 @@ function bt_messengers(): array
     return $list;
 }
 
+// Праздничная шапочка на логотипе шапки сайта: ИБ logo_hat, даты активности сверяются при каждом показе
+function bt_logo_hat(): string
+{
+    $ibId = bt_iblock('logo_hat');
+    if (!$ibId) {
+        return '';
+    }
+    $cache = \Bitrix\Main\Data\Cache::createInstance();
+    if ($cache->initCache(86400, 'bt_logo_hat', '/bt/blocks')) {
+        $hat = $cache->getVars();
+    } else {
+        $cache->startDataCache();
+        $GLOBALS['CACHE_MANAGER']->StartTagCache('/bt/blocks');
+        $GLOBALS['CACHE_MANAGER']->RegisterTag('iblock_id_' . $ibId);
+        $hat = [];
+        $r = \CIBlockElement::GetList(['SORT' => 'ASC', 'ID' => 'ASC'], ['IBLOCK_ID' => $ibId, 'ACTIVE' => 'Y'], false, false,
+            ['ID', 'IBLOCK_ID', 'ACTIVE_FROM', 'ACTIVE_TO', 'PROPERTY_KIND', 'PROPERTY_SWING']);
+        while ($x = $r->Fetch()) {
+            $hat[] = [
+                'from' => $x['ACTIVE_FROM'] ? (int)MakeTimeStamp($x['ACTIVE_FROM']) : 0,
+                'to' => $x['ACTIVE_TO'] ? (int)MakeTimeStamp($x['ACTIVE_TO']) : 0,
+                'kind' => $x['PROPERTY_KIND_ENUM_ID'] ? (string)(\CIBlockPropertyEnum::GetByID($x['PROPERTY_KIND_ENUM_ID'])['XML_ID'] ?? '') : '',
+                'swing' => !empty($x['PROPERTY_SWING_VALUE']),
+            ];
+        }
+        $GLOBALS['CACHE_MANAGER']->EndTagCache();
+        $cache->endDataCache($hat);
+    }
+    $now = time();
+    foreach ($hat as $h) {
+        if (($h['from'] && $h['from'] > $now) || ($h['to'] && $h['to'] < $now)) {
+            continue;
+        }
+        $cap = fn(string $body, string $fold, string $fur) => '<path fill="' . $body . '" d="M6 40C9 21 22 7 38 6c12-1 19 7 21 21l-4 1c-3-9-9-13-14-11-8 4-1 16 13 23Z"/>'
+            . '<path fill="' . $fold . '" d="M41 17c-8 4-1 16 13 23h-9C36 34 33 22 41 17Z"/><circle cx="57" cy="29" r="6" fill="' . $fur . '"/>'
+            . '<rect x="2" y="35" width="56" height="12" rx="6" fill="' . $fur . '"/>';
+        $svg = match ($h['kind']) {
+            'lime' => $cap('#D7E85C', '#B5C93A', '#EFEFE9'),
+            'beanie' => '<clipPath id="bt-hat-clip"><path d="M9 40C9 22 19 13 32 13s23 9 23 27Z"/></clipPath><g clip-path="url(#bt-hat-clip)"><rect width="64" height="52" fill="#D3322B"/>'
+                . '<rect y="21" width="64" height="4" fill="#EFEFE9"/><rect y="29" width="64" height="4" fill="#EFEFE9"/></g><circle cx="32" cy="11" r="7.5" fill="#EFEFE9"/>'
+                . '<rect x="5" y="36" width="54" height="12" rx="4" fill="#EFEFE9"/><path stroke="#C2C2B6" stroke-width="1.8" d="M12 38v8M19 38v8M26 38v8M33 38v8M40 38v8M47 38v8M54 38v8"/>',
+            default => $cap('#D3322B', '#A52520', '#fff'),
+        };
+        return '<span class="logo-hat' . ($h['swing'] ? ' logo-hat--swing' : '') . '" aria-hidden="true"><svg viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg">' . $svg . '</svg></span>';
+    }
+    return '';
+}
+
 function bt_icon(string $name): string
 {
     static $icons;
