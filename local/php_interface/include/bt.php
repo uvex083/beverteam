@@ -2189,6 +2189,63 @@ function bt_sitemap_build(): string
     return 'bt_sitemap_build();';
 }
 
+// Агент раз в сутки: llms.txt — описание магазина для ИИ-ассистентов; цены, модели, разделы и статьи из инфоблоков
+function bt_llms_build(): string
+{
+    Loader::includeModule('iblock');
+    $host = 'https://beverteam.ru';
+    $tok = bt_rent_tokens();
+    $plain = fn(string $s) => trim(preg_replace('/\s+/u', ' ', str_replace("\u{A0}", ' ', $s)));
+    $seo = function (string $code) use ($tok, $plain): string {
+        $b = bt_block($code);
+        $v = $b ? (new \Bitrix\Iblock\InheritedProperty\ElementValues(bt_iblock($code), $b['id']))->getValues() : [];
+        return $plain(strtr((string)($v['ELEMENT_META_DESCRIPTION'] ?? ''), $tok));
+    };
+    $li = fn(string $title, string $url, string $desc = '') => '- [' . $plain($title) . '](' . $host . $url . ')' . ($desc !== '' ? ': ' . $plain($desc) : '');
+    $co = bt_contacts();
+
+    $t = ['# BEVERTEAM (Бэвертим)', '',
+        '> ' . ($seo('main_hero') ?: 'Кофе BOTANICA и кофемашины Jetinno в Екатеринбурге: аренда, продажа и сервис кофемашин, кофе в офис.'), '',
+        '## Контакты', ''];
+    foreach ([['Адрес', trim(($co['city'] ?? '') . ', ' . ($co['street'] ?? ''), ', ')], ['Телефон', implode(', ', array_filter([$co['phone1'] ?? '', $co['phone2'] ?? '']))],
+                 ['E-mail', $co['email'] ?? ''], ['Часы работы', $co['hours'] ?? ''], ['Сервис', $co['hours_service'] ?? '']] as [$k, $v]) {
+        is_string($v) && $v !== '' and $t[] = '- ' . $k . ': ' . $plain($v);
+    }
+    $t[] = $li('Контакты и схема проезда', '/kontakty/');
+
+    $t = array_merge($t, ['', '## Аренда кофемашин', '']);
+    ($d = $seo('rent_top')) !== '' and array_push($t, $d, '');
+    $t[] = $li('Аренда кофемашин: условия и калькулятор', '/arenda-kofemashin/');
+    foreach (bt_rent_models() as $m) {
+        $t[] = $li('Аренда Jetinno ' . preg_replace('/^Jetinno\s+/iu', '', $m['model']), bt_rent_url($m), implode('; ', array_filter([
+            $m['price'] > 0 ? bt_fmt($m['price']) . ' в месяц' : '', $m['cups'] ? 'до ' . $m['cups'] . ' чашек в день' : '', bt_lcfirst($m['audience']), bt_lcfirst($m['feature']),
+            $m['kg'] ? 'бесплатно при заказе кофе от ' . $m['kg'] . ' кг в месяц' : ''])));
+    }
+
+    $t = array_merge($t, ['', '## Каталог', '']);
+    foreach (bt_mega_cats() as $c) {
+        isset($c['n']) and $t[] = $li($c['n'], $c['h'], implode(', ', array_column($c['sub'], 0)));
+    }
+
+    $t = array_merge($t, ['', '## Услуги и покупателям', '',
+        $li('Кофе в офис', '/kofe-v-ofis/', $seo('sub_head') ?: 'кофе для офиса и кафе с доставкой по графику, оплата по счёту'),
+        $li('Сервис кофемашин', '/servis/'), $li('Ремонт кофемашин', '/servis/remont-kofemashin/'), $li('Подбор кофе', '/podbor-kofe/'),
+        $li('Оплата и доставка', '/oplata-i-dostavka/'), $li('Возврат и обмен', '/vozvrat-i-obmen/'),
+        $li('О компании', '/o-kompanii/'), $li('Отзывы', '/otzyvy-o-nas/')]);
+
+    if ($posts = array_slice(bt_posts(), 0, 15)) {
+        $t = array_merge($t, ['', '## Журнал', '', $li('Все статьи', '/blog/')]);
+        foreach ($posts as $p) {
+            $t[] = $li($p['t'], $p['url'], mb_strimwidth($plain($p['lead']), 0, 180, '…'));
+        }
+    }
+    $t = array_merge($t, ['', '## Optional', '', $li('Карта сайта', '/sitemap.xml'), '']);
+
+    $f = $_SERVER['DOCUMENT_ROOT'] . '/llms.txt';
+    file_put_contents($f . '.tmp', implode("\n", $t)) and rename($f . '.tmp', $f);
+    return 'bt_llms_build();';
+}
+
 // Паролей у покупателей нет: по паролю входят только администраторы (группа 1)
 function bt_is_admin_login(string $login): bool
 {

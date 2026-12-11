@@ -6,3 +6,4 @@
 # robots.txt правят сеошник и админка (SEO → robots.txt) прямо на сервере
 /robots.txt
 /sitemap.xml
+/llms.txt
