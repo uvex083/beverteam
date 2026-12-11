@@ -1526,7 +1526,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const am=document.getElementById('addrModal');
   if(am){
     const f=am.querySelector('form'), D=JSON.parse(am.dataset.ekb), ci=f.elements.city, ul=f.querySelector('.city ul'), box=document.getElementById('adrMap');
-    let mapOn=false, cityT=0, cityN=0;
+    let mapP=null, cityT=0, cityN=0;
+    const mapShow=()=>mapP&&mapP.then(m=>m&&m.btShow(f.elements.street.value.trim()?[ci.value.trim(),f.elements.street.value.trim()].filter(Boolean).join(', '):''));
     const cityPost=q=>{ const fd=new FormData(); fd.append('action','city'); fd.append('q',q); fd.append('sessid',window.BT_SID||'');
       return fetch('/local/ajax/order.php',{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); };
     const showCities=list=>{ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1537,9 +1538,10 @@ document.addEventListener('DOMContentLoaded',()=>{
       f.elements.main.checked=!!a.main;
       am.querySelector('#adrTitle').textContent=a.id?'Изменить адрес':'Новый адрес';
       am.classList.add('open');
-      if(window.BT_YMAPS_KEY&&!mapOn){ mapOn=true; am.classList.add('has-map'); box.hidden=false;
-        BT_mapPicker(box,r=>{ if(r.street){ f.elements.street.value=r.street; fieldErr(f.elements.street,''); }
-          if(r.city&&r.city!==ci.value) cityPost(r.city).then(x=>{ const c=(x.list||[])[0]; if(c){ ci.value=c.n; f.elements.loc.value=c.code; fieldErr(ci,''); } }); })?.then(m=>{ if(!m){ am.classList.remove('has-map'); box.hidden=true; } }); }
+      if(window.BT_YMAPS_KEY&&!mapP){ am.classList.add('has-map'); box.hidden=false;
+        mapP=BT_mapPicker(box,r=>{ if(r.street){ f.elements.street.value=r.street; fieldErr(f.elements.street,''); }
+          if(r.city&&r.city!==ci.value) cityPost(r.city).then(x=>{ const c=(x.list||[])[0]; if(c){ ci.value=c.n; f.elements.loc.value=c.code; fieldErr(ci,''); } }); })?.then(m=>{ if(!m){ am.classList.remove('has-map'); box.hidden=true; } return m; })||null; }
+      mapShow();
       if(innerWidth>768) setTimeout(()=>f.elements.tag.focus(),60);
     };
     document.getElementById('addrAdd').addEventListener('click',()=>open({loc:D.loc,city:D.city,who:D.who}));
@@ -1566,6 +1568,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     ci.addEventListener('blur',()=>{ showCities([]); autoCity(); });
     ci.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const li=ul.classList.contains('open')&&ul.querySelector('li'); li?li.click():autoCity(); } if(e.key==='Escape') showCities([]); });
     BT_addrSuggest(f.elements.street,{city:()=>f.elements.loc.value?ci.value.trim():''});
+    f.elements.street.addEventListener('change',mapShow);
     accForm(f,'addr_save',r=>reloadWith(f.elements.id.value>0?'Адрес сохранён':'Адрес добавлен'));
   }
 
@@ -1789,9 +1792,19 @@ window.BT_mapPicker = (el, onPick, opts) => {
     const c0=(opts&&opts.center)||BT_CO_COORDS;
     const map=new ymaps.Map(el,{center:[c0[1],c0[0]],zoom:(opts&&opts.zoom)||14,controls:['zoomControl','geolocationControl']},{suppressMapOpenBlock:true,yandexMapDisablePoiInteractivity:true});
     let mark=null;
+    const pin=c=>{ if(!c){ mark&&map.geoObjects.remove(mark); mark=null; return; }
+      if(!mark){ mark=new ymaps.Placemark(c,{},BT_mapPin(true)); map.geoObjects.add(mark); } else mark.geometry.setCoordinates(c); };
+    // точка по тексту адреса; пустой или не найден — без точки, центр по умолчанию
+    let showN=0;
+    map.btShow=async q=>{ const k=++showN;
+      let c=null;
+      if(q) try{ const j=await (await fetch(`https://geocode-maps.yandex.ru/1.x/?apikey=${window.BT_YGEO_KEY||BT_YMAPS_KEY}&format=json&lang=ru_RU&results=1&geocode=${encodeURIComponent(q)}`)).json();
+        const p=j.response.GeoObjectCollection.featureMember[0]?.GeoObject?.Point?.pos; if(p){ const [x,y]=p.split(' ').map(Number); c=[y,x]; } }catch(err){}
+      if(k!==showN) return;
+      pin(c); map.setCenter(c||[c0[1],c0[0]],c?16:(opts&&opts.zoom)||14); };
     map.events.add('click',async e=>{
-      const c=e.get('coords');
-      if(!mark){ mark=new ymaps.Placemark(c,{},BT_mapPin(true)); map.geoObjects.add(mark); } else mark.geometry.setCoordinates(c);
+      const c=e.get('coords'); showN++;
+      pin(c);
       try{
         const r=await fetch(`https://geocode-maps.yandex.ru/1.x/?apikey=${window.BT_YGEO_KEY||BT_YMAPS_KEY}&format=json&lang=ru_RU&geocode=${c[1]},${c[0]}`);
         const j=await r.json();
