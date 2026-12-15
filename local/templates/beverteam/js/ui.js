@@ -1527,7 +1527,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(am){
     const f=am.querySelector('form'), D=JSON.parse(am.dataset.ekb), ci=f.elements.city, ul=f.querySelector('.city ul'), box=document.getElementById('adrMap');
     let mapP=null, cityT=0, cityN=0;
-    const mapShow=()=>mapP&&mapP.then(m=>m&&m.btShow(f.elements.street.value.trim()?[ci.value.trim(),f.elements.street.value.trim()].filter(Boolean).join(', '):''));
+    // точка — только когда город выбран из списка: по недописанному городу геокодер найдёт чужой
+    const mapShow=()=>mapP&&mapP.then(m=>m&&m.btShow(f.elements.loc.value&&f.elements.street.value.trim()?ci.value.trim()+', '+f.elements.street.value.trim():''));
     const cityPost=q=>{ const fd=new FormData(); fd.append('action','city'); fd.append('q',q); fd.append('sessid',window.BT_SID||'');
       return fetch('/local/ajax/order.php',{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); };
     const showCities=list=>{ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1537,7 +1538,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       fill(f,{id:a.id||0,tag:a.tag,loc:a.loc,city:a.city,street:a.street,flat:a.flat,entr:a.entr,who:a.who,tel:a.tel});
       f.elements.main.checked=!!a.main;
       am.querySelector('#adrTitle').textContent=a.id?'Изменить адрес':'Новый адрес';
-      am.classList.add('open');
+      am.classList.add('open'); am.querySelector('.modal__p').scrollTop=0;
       if(window.BT_YMAPS_KEY&&!mapP){ am.classList.add('has-map'); box.hidden=false;
         mapP=BT_mapPicker(box,r=>{ if(r.street){ f.elements.street.value=r.street; fieldErr(f.elements.street,''); }
           if(r.city&&r.city!==ci.value) cityPost(r.city).then(x=>{ const c=(x.list||[])[0]; if(c){ ci.value=c.n; f.elements.loc.value=c.code; fieldErr(ci,''); } }); })?.then(m=>{ if(!m){ am.classList.remove('has-map'); box.hidden=true; } return m; })||null; }
@@ -1553,18 +1554,18 @@ document.addEventListener('DOMContentLoaded',()=>{
       accPost({action:del?'addr_del':'addr_main',id:a.id}).then(r=>r.ok?reloadWith(del?'Адрес удалён':'Адрес сделан основным'):BT_toast(r.message||'Не получилось'))
         .finally(()=>b.disabled=false);
     });
-    ci.addEventListener('input',()=>{ f.elements.loc.value=''; clearTimeout(cityT); const v=ci.value.trim();
+    ci.addEventListener('input',()=>{ f.elements.loc.value=''; mapShow(); clearTimeout(cityT); const v=ci.value.trim();
       if(v.length<2){ showCities([]); return; }
       const n=++cityN; cityT=setTimeout(()=>cityPost(v).then(r=>{ if(n===cityN&&document.activeElement===ci) showCities(r.list||[]); }),200); });
     ul.addEventListener('mousedown',e=>e.preventDefault());
     ul.addEventListener('click',e=>{ const li=e.target.closest('li'); if(!li) return;
-      ci.value=li.dataset.n; f.elements.loc.value=li.dataset.code; showCities([]); fieldErr(ci,''); });
+      ci.value=li.dataset.n; f.elements.loc.value=li.dataset.code; showCities([]); fieldErr(ci,''); mapShow(); });
     // ввели не до конца и ушли — первое совпадение по началу названия
     const lt=v=>String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я]/g,'');
     const autoCity=()=>{ const v=ci.value.trim(); if(!v||f.elements.loc.value) return; const n=++cityN; clearTimeout(cityT);
       cityPost(v).then(r=>{ if(n!==cityN||ci.value.trim()!==v||f.elements.loc.value) return;
         const c=(r.list||[]).find(c=>lt(c.n).startsWith(lt(v)));
-        if(c){ ci.value=c.n; f.elements.loc.value=c.code; fieldErr(ci,''); } else fieldErr(ci,'Выберите город из списка'); }); };
+        if(c){ ci.value=c.n; f.elements.loc.value=c.code; fieldErr(ci,''); mapShow(); } else fieldErr(ci,'Выберите город из списка'); }); };
     ci.addEventListener('blur',()=>{ showCities([]); autoCity(); });
     ci.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const li=ul.classList.contains('open')&&ul.querySelector('li'); li?li.click():autoCity(); } if(e.key==='Escape') showCities([]); });
     BT_addrSuggest(f.elements.street,{city:()=>f.elements.loc.value?ci.value.trim():''});
@@ -2084,8 +2085,9 @@ window.BT_mbar=(btn,sumEl,onTap,note)=>{
     if(on)document.body.style.setProperty('--mbar-h',bar.offsetHeight+'px');};
   new IntersectionObserver(es=>{seen=es[0].isIntersecting;show();}).observe(btn);
   const isTyping=el=>!!el&&el.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea');
-  document.addEventListener('focusin',e=>{typing=isTyping(e.target);show();});
-  document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyping(document.activeElement);show();}));
+  // панель возвращаем с задержкой: иначе она всплывает под пальцем и перехватывает нажатие
+  let typT=0;const typed=()=>{clearTimeout(typT);if(isTyping(document.activeElement)){typing=true;show();}else typT=setTimeout(()=>{typing=false;show();},300);};
+  document.addEventListener('focusin',typed);document.addEventListener('focusout',typed);
   new MutationObserver(show).observe(btn.parentNode,{attributes:true,attributeFilter:['hidden']});
   sync();
 };
