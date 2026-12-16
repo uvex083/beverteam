@@ -122,7 +122,8 @@ $goal = (string)$req->getPost('goal');
 $goal = ['bt_lead_arenda_model' => 'bt_lead_arenda', 'bt_lead_menu' => 'bt_lead_other'][$goal] ?? $goal;
 $sectionId = preg_match('/^bt_[a-z_]{2,40}$/', $goal) ? $folder($goal) : 0;
 $sectionId = $sectionId ?: $folder('bt_lead_other');
-$status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => 'new'])->Fetch();
+$suspect = !$isAdmin && bt_lead_suspect($form, $t, $d['email']);
+$status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => $suspect ? 'suspect' : 'new'])->Fetch();
 $el = new CIBlockElement();
 $id = (int)$el->Add([
     'IBLOCK_ID' => $ibId, 'ACTIVE' => 'Y', 'ACTIVE_FROM' => ConvertTimeStamp(time(), 'FULL'), 'IBLOCK_SECTION_ID' => $sectionId ?: false,
@@ -135,6 +136,10 @@ if (!$id) {
     $out(500, ['ok' => false, 'error' => 'save']);
 }
 $_SESSION['BT_FORM_LAST'] = time();
+// подозрительная заявка остаётся в админке, письмо не отправляем
+if ($suspect) {
+    $out(200, ['ok' => true, 'goal' => false]);
+}
 
 $host = (\CMain::IsHTTPS() ? 'https://' : 'http://') . $req->getHttpHost();
 CEvent::Send('BT_FORM_REQUEST', SITE_ID, [

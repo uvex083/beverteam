@@ -81,6 +81,12 @@ if (!$st) {
     }
 }
 
+// «Подозрительная» — похоже на бота, письмо по такой заявке не уходит
+if ($st && !CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => 'suspect'])->Fetch()) {
+    $say('статус «Подозрительная»');
+    $apply and ((new CIBlockPropertyEnum())->Add(['PROPERTY_ID' => $st['ID'], 'XML_ID' => 'suspect', 'VALUE' => 'Подозрительная', 'SORT' => 40]) or die("suspect\n"));
+}
+
 // колонки и порядок списка: новые сверху, статус и телефон сразу (общая настройка и у каждого пользователя)
 if ($st) {
     $pid = fn($code) => (int)(CIBlockProperty::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => $code])->Fetch()['ID'] ?? 0);
