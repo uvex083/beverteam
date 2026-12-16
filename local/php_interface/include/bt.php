@@ -1711,11 +1711,10 @@ function bt_ip_hit(string $type, string $item = ''): void
     CEventLog::Add(['SEVERITY' => 'SECURITY', 'AUDIT_TYPE_ID' => $type, 'MODULE_ID' => 'main', 'ITEM_ID' => $item, 'DESCRIPTION' => '']);
 }
 
-// похоже на бота: форма на главной, прямой заход и отправка быстрее 20 с либо e-mail вида «фамилия + случайный хвост»
-function bt_lead_suspect(string $form, string $t, string $email): bool
+// похоже на бота: форма на главной, прямой заход и e-mail вида «слово + цифры + пара букв»
+function bt_lead_suspect(string $form, string $email): bool
 {
-    return $form === 'contact' && !\Bt\Attr\current()
-        && (($t !== '' && (int)$t < 20000) || preg_match('/^[a-z._-]{4,}\d+[a-z]{1,4}@/i', $email));
+    return $form === 'contact' && !\Bt\Attr\current() && preg_match('/^[a-z._-]{4,}\d+[a-z]{1,4}@/i', $email);
 }
 
 // Хвост формы заявки: sessid, ловушка для ботов, согласие, кнопка

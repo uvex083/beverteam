@@ -122,7 +122,7 @@ $goal = (string)$req->getPost('goal');
 $goal = ['bt_lead_arenda_model' => 'bt_lead_arenda', 'bt_lead_menu' => 'bt_lead_other'][$goal] ?? $goal;
 $sectionId = preg_match('/^bt_[a-z_]{2,40}$/', $goal) ? $folder($goal) : 0;
 $sectionId = $sectionId ?: $folder('bt_lead_other');
-$suspect = !$isAdmin && bt_lead_suspect($form, $t, $d['email']);
+$suspect = !$isAdmin && bt_lead_suspect($form, $d['email']);
 $status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => $suspect ? 'suspect' : 'new'])->Fetch();
 $el = new CIBlockElement();
 $id = (int)$el->Add([
