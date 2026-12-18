@@ -47,7 +47,7 @@ $home = $APPLICATION->GetCurPage(false) === '/';
     <button class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="drawer"><?= bt_icon('burger') . bt_icon('close') ?></button>
     <?php if ($home): ?><span class="brand" title="Чай и кофе для дома и бизнеса BEVERTEAM"><?= $logo ?></span><?php else: ?><a class="brand" href="/" title="Чай и кофе для дома и бизнеса BEVERTEAM" aria-label="Чай и кофе для дома и бизнеса BEVERTEAM — на главную"><?= $logo ?></a><?php endif ?>
     <button class="catbtn" id="catbtn" aria-expanded="false" aria-controls="mega"><span class="catbtn__i"><?= bt_icon('cat') . bt_icon('close') ?></span><span class="lbl">Каталог</span></button>
-    <div class="hdr__msgr"><?= $msgr() ?><a class="hdr__tel" href="<?= $co['phone1_href'] ?? '' ?>"><?= $co['phone1'] ?? '' ?></a></div>
+    <div class="hdr__msgr"><?= $msgr() ?><a class="hdr__tel" href="<?= $co['phone1_href'] ?? '' ?>"><?= $co['phone1'] ?? '' ?></a><button class="hdr__telmore" type="button" aria-label="Все телефоны" aria-expanded="false" aria-controls="telpop"></button></div>
     <div class="hdr__acts">
       <button class="hact" id="srchBtn" aria-label="Поиск по сайту" aria-haspopup="dialog"><?= bt_icon('search') ?><span>Поиск</span></button>
       <button class="hact hact--tel" type="button" aria-label="Позвонить или написать" aria-expanded="false" aria-controls="telpop"><?= bt_icon('phone') ?><span>Связаться</span></button>
@@ -57,10 +57,10 @@ $home = $APPLICATION->GetCurPage(false) === '/';
       <a class="hact" href="/personal/cart/" aria-label="Корзина"><?= bt_icon('cart') ?><span class="cnt" hidden>0</span><span>Корзина</span></a>
     </div>
   </div>
-  <?php /* окно телефона — для экранов, где номера нет в шапке */ ?>
   <div class="telpop" id="telpop" hidden>
-    <a class="telpop__tel" href="<?= $co['phone1_href'] ?? '' ?>"><?= $co['phone1'] ?? '' ?></a>
-    <?php if (!empty($co['phone2'])): ?><a class="telpop__tel2" href="<?= $co['phone2_href'] ?? '' ?>"><?= $co['phone2'] ?></a><?php endif ?>
+    <?php foreach (['phone1', 'phone3', 'phone2'] as $i => $k): if (!empty($co[$k])): ?>
+    <div class="telpop__row"><?php if (!empty($co[$k . '_label'])): ?><span class="telpop__lbl"><?= htmlspecialcharsbx($co[$k . '_label']) ?></span><?php endif ?><a class="telpop__tel<?= $i ? '2' : '' ?>" href="<?= $co[$k . '_href'] ?>"><?= $co[$k] ?></a></div>
+    <?php endif; endforeach ?>
     <span class="telpop__h"><?= $co['hours'] ?? '' ?></span>
     <?= $msgr('msgr--lg') ?>
     <a class="btn btn--block" href="/kontakty/#form" data-lead="Оставить заявку">Заказать звонок</a>

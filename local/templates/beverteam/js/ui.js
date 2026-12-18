@@ -1839,11 +1839,16 @@ document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest
 })();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-works] .works__i'); if(!a) return; e.preventDefault();
   const all=[...a.closest('[data-works]').querySelectorAll('.works__i')]; BT_lightbox(all.map(x=>({src:x.getAttribute('href'),cap:x.textContent.trim()})),all.indexOf(a));});
-document.addEventListener('click',e=>{const p=document.getElementById('telpop'), b=document.querySelector('.hact--tel'); if(!p||!b) return;
-  if(e.target.closest('.hact--tel')){ p.hidden=!p.hidden; b.setAttribute('aria-expanded',!p.hidden); return; }
+// окно телефонов: кнопка "Связаться" на узких экранах, стрелка у номера на широких
+const BT_telBtns=()=>document.querySelectorAll('.hact--tel,.hdr__telmore');
+document.addEventListener('click',e=>{const p=document.getElementById('telpop'); if(!p) return; const b=e.target.closest('.hact--tel,.hdr__telmore');
+  if(b){ p.hidden=!p.hidden; BT_telBtns().forEach(x=>x.setAttribute('aria-expanded',!p.hidden&&x===b)); p.style.left=p.style.right='';
+    if(!p.hidden&&b.classList.contains('hdr__telmore')){ const t=b.previousElementSibling.getBoundingClientRect(), r=b.getBoundingClientRect(), h=p.offsetParent.getBoundingClientRect();
+      p.style.right='auto'; p.style.left=Math.max(16,Math.min((t.left+r.right)/2-h.left-p.offsetWidth/2,h.width-p.offsetWidth-16))+'px'; }
+    return; }
   if(p.hidden||(e.target.closest('#telpop')&&!e.target.closest('a'))) return;
-  p.hidden=true; b.setAttribute('aria-expanded','false');});
-document.addEventListener('keydown',e=>{const p=document.getElementById('telpop'); if(e.key==='Escape'&&p&&!p.hidden){ p.hidden=true; document.querySelector('.hact--tel')?.setAttribute('aria-expanded','false'); }});
+  p.hidden=true; BT_telBtns().forEach(x=>x.setAttribute('aria-expanded','false'));});
+document.addEventListener('keydown',e=>{const p=document.getElementById('telpop'); if(e.key==='Escape'&&p&&!p.hidden){ p.hidden=true; BT_telBtns().forEach(x=>x.setAttribute('aria-expanded','false')); }});
 document.addEventListener('click',e=>{const h=e.target.closest('.ftr__acc>.ftr__h'); if(!h) return; h.setAttribute('aria-expanded',h.parentElement.classList.toggle('is-open'));});
 document.addEventListener('DOMContentLoaded',()=>{ if(matchMedia('(max-width:720px)').matches) document.querySelectorAll('.ftr__acc>.ftr__h').forEach(h=>h.setAttribute('aria-expanded','false')); });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]'); if(!b) return;

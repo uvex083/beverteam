@@ -130,11 +130,14 @@ function bt_contacts(): array
     $GLOBALS['CACHE_MANAGER']->RegisterTag('iblock_id_' . $ibId);
     $el = \CIBlockElement::GetList(['SORT' => 'ASC'], ['IBLOCK_ID' => $ibId, 'ACTIVE' => 'Y'], false, ['nTopCount' => 1], ['ID', 'IBLOCK_ID', 'NAME'])->GetNextElement();
     if ($el) {
-        foreach ($el->GetProperties() as $code => $p) {
+        $props = $el->GetProperties();
+        foreach ($props as $code => $p) {
             $co[strtolower($code)] = is_array($p['VALUE']) ? $p['VALUE'] : trim((string)$p['VALUE']);
         }
-        foreach (['phone1', 'phone2'] as $k) {
-            $co[$k . '_href'] = 'tel:+' . preg_replace('/\D/', '', $co[$k] ?? '');
+        // описание у телефона – подпись в окне телефонов шапки
+        foreach (['phone1', 'phone2', 'phone3'] as $k) {
+            $co[$k . '_href'] = 'tel:+' . (bt_phone_digits($co[$k] ?? '') ?: preg_replace('/\D/', '', $co[$k] ?? ''));
+            $co[$k . '_label'] = trim((string)($props[strtoupper($k)]['DESCRIPTION'] ?? ''));
         }
     }
     $GLOBALS['CACHE_MANAGER']->EndTagCache();
