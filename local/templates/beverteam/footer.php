@@ -36,8 +36,9 @@ foreach (bt_messengers() as [, $name, $href, $svg]) {
     <div class="ftr__acc"><button type="button" class="ftr__h th th5">Услуги</button><?php $menu('foot_services') ?></div>
     <div class="ftr__acc"><button type="button" class="ftr__h th th5">Покупателям</button><?php $menu('foot_buyers') ?></div>
     <div class="ftr__cont"><div class="ftr__h th th5">Контакты</div><ul>
-      <li><a href="<?= $co['phone1_href'] ?? '' ?>"><?= $co['phone1'] ?? '' ?></a></li>
-      <li><a href="<?= $co['phone2_href'] ?? '' ?>"><?= $co['phone2'] ?? '' ?></a></li>
+      <?php foreach (['phone1', 'phone3', 'phone2'] as $k): if (!empty($co[$k])): ?>
+      <li><a href="<?= $co[$k . '_href'] ?>"><?= $co[$k] ?></a><?php if (!empty($co[$k . '_label'])): ?> <span class="muted"><?= htmlspecialcharsbx($co[$k . '_label']) ?></span><?php endif ?></li>
+      <?php endif; endforeach ?>
       <li><a href="mailto:<?= $co['email'] ?? '' ?>"><?= $co['email'] ?? '' ?></a></li>
       <li><span><?= $co['zip'] ?? '' ?></span>, <span><?= $co['city'] ?? '' ?></span>,<br><span><?= $co['street'] ?? '' ?></span></li>
       <li><span class="muted"><?= $co['hours'] ?? '' ?></span></li>

@@ -13,11 +13,11 @@ CModule::IncludeModule('iblock');
 
 $apply = ($argv[1] ?? 'show') === 'apply';
 $ibId = bt_iblock('site_contacts');
-$hint = ', в описании – подпись, например Офис)';
+$hint = ' (в описании подпись, например Офис)';
 $props = [
-    ['PHONE1', 'Телефон основной (в шапке и подвале' . $hint, 10],
-    ['PHONE3', 'Телефон ещё один (вторым в окне телефонов' . $hint, 15],
-    ['PHONE2', 'Телефон дополнительный (в подвале, третьим в окне телефонов' . $hint, 20],
+    ['PHONE1', 'Телефон 1, основной, в шапке' . $hint, 10],
+    ['PHONE3', 'Телефон 2' . $hint, 15],
+    ['PHONE2', 'Телефон 3' . $hint, 20],
 ];
 foreach ($props as [$code, $name, $sort]) {
     $f = ['IBLOCK_ID' => $ibId, 'CODE' => $code, 'NAME' => $name, 'PROPERTY_TYPE' => 'S', 'SORT' => $sort, 'ACTIVE' => 'Y', 'WITH_DESCRIPTION' => 'Y'];

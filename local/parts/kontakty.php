@@ -16,7 +16,8 @@ foreach (bt_messengers() as [, $name, $href, $svg]) {
   <div class="cl">
     <div class="card" id="rekv">
       <dl class="dl2">
-        <div><dt>Телефоны</dt><dd><a href="<?= $e($co['phone1_href'] ?? '') ?>"><?= $e($co['phone1'] ?? '') ?></a><br><a href="<?= $e($co['phone2_href'] ?? '') ?>"><?= $e($co['phone2'] ?? '') ?></a></dd></div>
+        <?php $tels = []; foreach (['phone1', 'phone3', 'phone2'] as $k) { if (!empty($co[$k])) { $tels[] = '<a href="' . $e($co[$k . '_href']) . '">' . $e($co[$k]) . '</a>' . (!empty($co[$k . '_label']) ? ' <span class="muted" style="font-weight:400">' . $e($co[$k . '_label']) . '</span>' : ''); } } ?>
+        <div><dt>Телефоны</dt><dd><?= implode('<br>', $tels) ?></dd></div>
         <div><dt>Почта</dt><dd><a href="mailto:<?= $e($co['email'] ?? '') ?>"><?= $e($co['email'] ?? '') ?></a></dd></div>
         <div><dt>Адрес склада и самовывоза</dt><dd><?= $e($co['zip'] ?? '') ?>, <?= $e($co['city'] ?? '') ?>,<br><?= $e($co['street'] ?? '') ?></dd></div>
         <div><dt>Время работы офиса</dt><dd><?= $e($co['hours'] ?? '') ?><br><span class="muted" style="font-weight:400;font-size:13px">Сб и Вс выходные. Самовывоз в часы работы офиса, обычно в день заказа. Перед приездом позвоните</span></dd></div>
