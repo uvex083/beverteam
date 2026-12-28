@@ -12,16 +12,22 @@ CModule::IncludeModule('iblock');
 
 $apply = ($argv[1] ?? 'show') === 'apply';
 $dir = rtrim($argv[2] ?? '', '/');
+$hint = 'Горизонтальное фото 1530×900 на светлом фоне, товар по центру, по высоте не больше 80% кадра. Показывается в списках товаров на всю ширину карточки. Пусто – берётся картинка анонса.';
 $say = fn($s) => print(($apply ? '' : '[show] ') . $s . "\n");
 
 foreach (['catalog', 'rent'] as $code) {
     $ibId = (int)bt_iblock($code) or die("нет ИБ $code\n");
-    if (!CIBlockProperty::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'CARD_PHOTO'])->Fetch()) {
+    $prop = CIBlockProperty::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'CARD_PHOTO'])->Fetch();
+    if ($prop && $prop['HINT'] !== $hint) {
+        $say("$code: обновить подсказку поля");
+        $apply && (new CIBlockProperty())->Update($prop['ID'], ['HINT' => $hint]);
+    }
+    if (!$prop) {
         $say("$code: создать свойство «Фото для карточки»");
         if ($apply) {
             $p = new CIBlockProperty();
             $p->Add(['IBLOCK_ID' => $ibId, 'CODE' => 'CARD_PHOTO', 'NAME' => 'Фото для карточки', 'PROPERTY_TYPE' => 'F', 'FILE_TYPE' => 'jpg, jpeg, png, webp', 'SORT' => 115, 'ACTIVE' => 'Y',
-                'HINT' => 'Горизонтальное фото 1278×900 на светлом фоне, товар по центру с запасом по краям. Показывается в списках товаров на всю ширину карточки. Пусто – берётся картинка анонса.']) or die($p->LAST_ERROR . "\n");
+                'HINT' => $hint]) or die($p->LAST_ERROR . "\n");
         }
     }
     $n = $same = 0;
