@@ -123,7 +123,8 @@ $goal = ['bt_lead_arenda_model' => 'bt_lead_arenda', 'bt_lead_menu' => 'bt_lead_
 $sectionId = preg_match('/^bt_[a-z_]{2,40}$/', $goal) ? $folder($goal) : 0;
 $sectionId = $sectionId ?: $folder('bt_lead_other');
 $suspect = !$isAdmin && bt_lead_suspect($form, $d['email'], $d['message'], $t);
-$status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => $suspect ? 'suspect' : 'new'])->Fetch();
+$warn = $isAdmin || $suspect ? [] : bt_lead_warn($form, $d['message'], $t, $d['name'], $d['phone']);
+$status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => $suspect || $warn ? 'suspect' : 'new'])->Fetch();
 $el = new CIBlockElement();
 $id = (int)$el->Add([
     'IBLOCK_ID' => $ibId, 'ACTIVE' => 'Y', 'ACTIVE_FROM' => ConvertTimeStamp(time(), 'FULL'), 'IBLOCK_SECTION_ID' => $sectionId ?: false,
@@ -143,6 +144,7 @@ if ($suspect) {
 
 $host = (\CMain::IsHTTPS() ? 'https://' : 'http://') . $req->getHttpHost();
 CEvent::Send('BT_FORM_REQUEST', SITE_ID, [
+    'WARN' => $warn ? bt_mail_warn($warn) : '',
     'EMAIL_TO' => bt_notify_email(),
     'TOPIC' => $d['topic'], 'CLIENT_NAME' => $d['name'] ?: '—', 'PHONE' => $d['phone'] ?: '—', 'EMAIL' => $d['email'] ?: '—',
     'MESSAGE' => $d['message'] ?: '—', 'PAGE' => $d['page'] ? $host . $d['page'] : '—',
@@ -156,4 +158,4 @@ CEvent::Send('BT_FORM_REQUEST', SITE_ID, [
     'ADMIN_URL' => $host . '/bitrix/admin/iblock_element_edit.php?IBLOCK_ID=' . $ibId . '&type=forms&ID=' . $id . '&lang=ru',
 ]);
 
-$out(200, ['ok' => true]);
+$out(200, ['ok' => true] + ($warn ? ['goal' => false] : []));

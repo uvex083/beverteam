@@ -20,6 +20,7 @@ require_once __DIR__ . '/include/bt_dkim.php';
 
 AddEventHandler('main', 'OnBeforeEventSend', 'bt_mail_route');
 AddEventHandler('main', 'OnBeforeEventSend', 'bt_mail_before_send');
+AddEventHandler('main', 'OnBeforeEventSend', 'bt_mail_lead_warn');
 AddEventHandler('main', 'OnBeforeEventAdd', 'bt_mail_skip_p');
 AddEventHandler('main', 'OnBeforeEventAdd', 'bt_mail_skip_extra');
 // статус заказа только вперёд; трек-номер СДЭК — «Передан в доставку»

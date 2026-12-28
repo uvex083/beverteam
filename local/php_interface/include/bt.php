@@ -1714,11 +1714,38 @@ function bt_ip_hit(string $type, string $item = ''): void
     CEventLog::Add(['SEVERITY' => 'SECURITY', 'AUDIT_TYPE_ID' => $type, 'MODULE_ID' => 'main', 'ITEM_ID' => $item, 'DESCRIPTION' => '']);
 }
 
-// похоже на бота: форма на главной, прямой заход и e-mail вида «слово + цифры + пара букв» либо пустой текст и отправка быстрее 10 с
+// похоже на бота: форма на главной, прямой заход и e-mail вида «слово + цифры + пара букв» либо пустой текст и отправка быстрее 15 с
 function bt_lead_suspect(string $form, string $email, string $message, string $ms): bool
 {
     return $form === 'contact' && !\Bt\Attr\current()
-        && (preg_match('/^[a-z._-]{4,}\d+[a-z]{1,4}@/i', $email) || $message === '' && $ms !== '' && (int)$ms < 10000);
+        && (preg_match('/^[a-z._-]{4,}\d+[a-z]{1,4}@/i', $email) || $message === '' && $ms !== '' && (int)$ms < 15000);
+}
+
+// Сомнения для менеджера: строки в начало письма о заявке
+function bt_lead_warn(string $form, string $message, string $ms, string $name, string $phone): array
+{
+    $warn = [];
+    if ($form === 'contact' && !\Bt\Attr\current() && $message === '' && $ms !== '' && (int)$ms < 60000) {
+        $s = intdiv((int)$ms, 1000);
+        $warn[] = 'От захода на сайт до отправки заявки ' . match ($s % 10) {
+            1 => "прошла <b>$s секунда</b>",
+            2, 3, 4 => "прошло <b>$s секунды</b>",
+            default => "прошло <b>$s секунд</b>",
+        };
+    }
+    if ($phone !== '' && $name !== '') {
+        $norm = fn(string $v) => str_replace('ё', 'е', mb_strtolower(trim($v)));
+        $res = CIBlockElement::GetList(['ID' => 'DESC'], ['IBLOCK_ID' => bt_iblock('form_requests'), '=PROPERTY_PHONE' => $phone], false, ['nTopCount' => 20], ['ID', 'DATE_CREATE', 'PROPERTY_CLIENT_NAME']);
+        while ($r = $res->Fetch()) {
+            $was = trim((string)$r['PROPERTY_CLIENT_NAME_VALUE']);
+            // «Анна» и «Анна Иванова» — одно имя
+            if ($was !== '' && !str_contains($norm($was), $norm($name)) && !str_contains($norm($name), $norm($was))) {
+                $warn[] = 'С этого телефона уже писали под другим именем: <b>' . htmlspecialcharsbx($was) . '</b>, заявка от ' . ConvertDateTime($r['DATE_CREATE'], 'DD.MM.YYYY');
+                break;
+            }
+        }
+    }
+    return $warn;
 }
 
 // Хвост формы заявки: sessid, ловушка для ботов, согласие, кнопка

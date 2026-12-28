@@ -215,6 +215,24 @@ function bt_mail_skip_extra($event, $lid, $fields)
 }
 
 // значения уже экранированы
+function bt_mail_warn(array $lines): string
+{
+    $f = 'font-family:Manrope,Arial,Helvetica,sans-serif;color:#0E0E0C;';
+    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFE3A3" style="background-color:#FFE3A3;border-radius:12px;margin:0 0 20px"><tr><td style="padding:16px 20px">'
+        . '<p style="margin:0 0 6px;' . $f . 'font-size:16px;line-height:1.35;font-weight:700">Возможно, спам</p>'
+        . implode('', array_map(fn($l) => '<p style="margin:4px 0 0;' . $f . 'font-size:14px;line-height:1.5">' . $l . '</p>', $lines)) . '</td></tr></table>';
+}
+
+// сомнительная заявка: пометка в теме и блок в начале письма
+function bt_mail_lead_warn(array &$fields, array &$message): void
+{
+    if (($message['EVENT_NAME'] ?? '') === 'BT_FORM_REQUEST' && ($fields['WARN'] ?? '') !== '') {
+        $message['SUBJECT'] = 'Возможно, спам. ' . $message['SUBJECT'];
+        $message['MESSAGE'] = '#WARN#' . $message['MESSAGE'];
+        $message['MESSAGE_PHP'] = '<?=$arParams["WARN"]?>' . $message['MESSAGE_PHP'];
+    }
+}
+
 function bt_mail_rows(array $rows): string
 {
     $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">';

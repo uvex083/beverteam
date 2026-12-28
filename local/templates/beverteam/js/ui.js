@@ -1128,6 +1128,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const goalOf=(form,topic)=>form==='subscribe'?'bt_journal_sub':form==='contact'?'bt_lead_contact':form==='write'?'bt_lead_write':/заказу? № /.test(topic)?'bt_order_question':
     'bt_lead_'+([[/^Аренда/,'arenda'],[/дегустац/i,'degustaciya'],[/один клик/i,'one_click'],[/^Подбор кофе/,'podbor'],[/персональн/i,'predlozhenie'],[/Кофе в офис|поставк/i,'ofis'],[/инженер|ремонт/i,'servis'],[/О компании/,'about']].find(([re])=>re.test(topic))?.[1]||'other');
   const goal=(g,p)=>{try{if(window.BT_YM&&window.ym) ym(BT_YM,'reachGoal',g,p);}catch(e){}};
+  /* время захода на сайт: первая страница, открытая в этой вкладке */
+  let t0=performance.timeOrigin; try{ t0=+sessionStorage.getItem('bt_t0')||t0; sessionStorage.setItem('bt_t0',t0); }catch(e){}
   document.addEventListener('submit',async e=>{
     const f=e.target.closest('form[data-form]'); if(!f) return;
     /* невалидную форму уже остановил общий обработчик submit */
@@ -1136,7 +1138,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const btn=f.querySelector('button[type=submit]'), fd=new FormData(f);
     /* код формы — папка заявок в админке и цель Метрики: одна форма — одна цель */
     const topic=String(fd.get('topic')||''), g=f.dataset.goal||goalOf(f.dataset.form,topic);
-    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g); fd.append('t',Math.round(performance.now()));
+    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g); fd.append('t',Math.max(0,Math.round(Date.now()-t0)));
     f.dataset.busy='1'; if(btn) btn.disabled=true;
     try{
       const r=await fetch('/local/ajax/form.php',{method:'POST',body:fd,credentials:'same-origin'});
