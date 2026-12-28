@@ -93,7 +93,7 @@ if (!$order) {
             $m = bt_product((string)$bi->getProductId());
             $tag = !empty($m['url']) ? 'a' : 'div'; ?>
         <<?= $tag ?> class="oit"<?= $tag === 'a' ? ' href="' . $e($m['url']) . '"' : '' ?>>
-          <span class="oit__img"><?php if (!empty($m['img'])): ?><img src="<?= $e($m['img']) ?>" alt="" loading="lazy" width="56" height="56"><?php endif ?></span>
+          <span class="oit__img"><?php if (!empty($m['img'])): ?><img<?= !empty($m['th']) ? ' class="thf"' : '' ?> src="<?= $e($m['th'] ?? $m['img']) ?>" alt="" loading="lazy" width="56" height="56"><?php endif ?></span>
           <span class="oit__n"><?= $e($bi->getField('NAME')) ?><small><?= bt_basket_qty($bi) ?> · <?= bt_fmt($bi->getPrice()) ?><?= bt_basket_pack($bi) ? ' за кг' : '' ?></small></span>
           <b><?php if (bt_basket_full($bi) > $bi->getFinalPrice() + 0.5): ?><del><?= bt_fmt(bt_basket_full($bi)) ?></del><?php endif ?><?= bt_fmt($bi->getFinalPrice()) ?></b>
         </<?= $tag ?>>

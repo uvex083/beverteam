@@ -471,7 +471,7 @@ function bt_mega_cats(): array
         $el = \CIBlockElement::GetList(['SORT' => 'ASC'], ['IBLOCK_ID' => $catId, 'SECTION_ID' => $c['id'], 'INCLUDE_SUBSECTIONS' => 'Y', 'ACTIVE' => 'Y', '!PREVIEW_PICTURE' => false], false, ['nTopCount' => 1], ['ID'])->Fetch();
         $m = $el ? bt_product((string)$el['ID']) : null;
         if ($m) {
-            $c['promo'] = ['img' => $m['img'], 'b' => $m['n'], 't' => $m['p'] ? bt_fmt($m['p']) . (!empty($m['bulk']) ? ' за кг' : '') : '', 'h' => $m['url']];
+            $c['promo'] = ['img' => $m['th'] ?? $m['img'], 'th' => !empty($m['th']), 'b' => $m['n'], 't' => $m['p'] ? bt_fmt($m['p']) . (!empty($m['bulk']) ? ' за кг' : '') : '', 'h' => $m['url']];
         }
         // у кофемашин подразделов нет — показываем модели
         if (!$c['sub']) {
@@ -594,6 +594,10 @@ function bt_catalog_data(): array
         ];
         if ($card = bt_img($pr['CARD_PHOTO']['VALUE'] ?? 0, 852, 600)) {
             $m['card'] = $card;
+        }
+        // квадратная миниатюра для корзины, заказов, поиска и меню
+        if ($th = bt_img(((array)($pr['GALLERY']['VALUE'] ?? []))[0] ?? 0, 320, 320)) {
+            $m['th'] = $th;
         }
         if ($pr['OLD_PRICE']['VALUE']) {
             $m['old'] = (float)$pr['OLD_PRICE']['VALUE'];

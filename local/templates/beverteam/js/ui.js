@@ -441,7 +441,7 @@ function megaPanel(i){
   return `<div class="mega__t th th4"><a href="${c.h}">${c.n||c.t} →</a></div>
     <ul>${c.sub.slice(0,half).map(li).join('')}</ul>
     <ul>${c.sub.slice(half).map(li).join('')}</ul>
-    ${c.promo?`<a class="mega__promo" href="${c.promo.h}"><img src="${c.promo.img}" alt="" loading="lazy"><b>${c.promo.b}</b><span class="muted" style="font-size:13px">${c.promo.t}</span></a>`:''}`;
+    ${c.promo?`<a class="mega__promo" href="${c.promo.h}"><img${c.promo.th?' class="thf"':''} src="${c.promo.img}" alt="" loading="lazy"><b>${c.promo.b}</b><span class="muted" style="font-size:13px">${c.promo.t}</span></a>`:''}`;
 }
 function drawer(){
   return `<div class="drawer" id="drawer">
@@ -848,7 +848,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     sinner.innerHTML=`${note}<div class="srch__grid"><div>
       ${prods.length?`<h4>Товары · ${prods.length}</h4><div class="sres">${prods.map(m=>
-        `<a href="${m.url}">${m.img?`<img src="${m.img}" alt="" loading="lazy">`:'<i class="noimg" aria-hidden="true"></i>'}<span><span class="n">${mark(m.n,q)}</span><span class="p">${esc(m.par)}</span></span><span class="pr">${m.p?BT_fmt(m.p):'по запросу'}</span></a>`).join('')}</div>`:''}
+        `<a href="${m.url}">${m.img?`<img${m.th?' class="thf"':''} src="${m.th||m.img}" alt="" loading="lazy">`:'<i class="noimg" aria-hidden="true"></i>'}<span><span class="n">${mark(m.n,q)}</span><span class="p">${esc(m.par)}</span></span><span class="pr">${m.p?BT_fmt(m.p):'по запросу'}</span></a>`).join('')}</div>`:''}
       ${pages.length?`<h4>Разделы</h4><div class="sres">${pages.map(p=>
         `<a href="${p.u}"><span><span class="n">${mark(p.t,q)}</span><span class="p">${esc(p.d)}</span></span></a>`).join('')}</div>`:''}
       ${posts.length?`<h4>Журнал</h4><div class="sres sres--post">${posts.map(p=>postRow(p,q)).join('')}</div>`:''}

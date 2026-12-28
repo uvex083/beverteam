@@ -60,7 +60,7 @@ if (!$orders): ?>
     <a class="ord__lnk" href="/personal/orders/<?= (int)$o['ID'] ?>/" aria-label="Заказ № <?= $e($o['ACCOUNT_NUMBER']) ?>"></a>
     <div><div class="hd"><span class="n">№ <?= $e($o['ACCOUNT_NUMBER']) ?></span><span class="dt"><?= $e(FormatDate('j F Y', $o['DATE_INSERT']->getTimestamp())) ?></span><span class="ord__st"><span class="status <?= $cls ?>"><?= $e($st) ?></span><?php if ($o['PAYED'] === 'Y' || (!empty($cod[$o['ID']]) && $o['STATUS_ID'] === 'F')): ?><span class="pay pay--ok">Оплачен</span><?php elseif ($o['CANCELED'] !== 'Y'): ?><span class="pay">Не оплачен</span><?php endif ?></span></div>
       <div class="items"><?php foreach (array_slice($list, 0, 4) as $b): $m = bt_product((string)$b['PRODUCT_ID']);
-          if (!empty($m['img'])): ?><img src="<?= $e($m['img']) ?>" alt="" loading="lazy" width="44" height="44"><?php endif; endforeach ?>
+          if (!empty($m['img'])): ?><img<?= !empty($m['th']) ? ' class="thf"' : '' ?> src="<?= $e($m['th'] ?? $m['img']) ?>" alt="" loading="lazy" width="44" height="44"><?php endif; endforeach ?>
         <span><?= $word(count($list)) ?><?= !empty($ships[$o['ID']]) ? ' · ' . $e($ships[$o['ID']]) : '' ?></span></div></div>
     <div class="r"><span class="sum"><?= bt_fmt((float)$o['PRICE']) ?></span>
       <?php if (!empty($pays[$o['ID']])): ?><span class="muted" style="font-size:12.5px"><?= $e($pays[$o['ID']]) ?></span><?php endif ?>
