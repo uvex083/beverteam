@@ -23,7 +23,7 @@ $body = preg_replace(['~<table\b~i', '~</table>~i'], ['<div class="tbl"><table',
 $prods = array_values(array_filter(array_map(fn($id) => bt_product((string)$id), (array)($arResult['PROPERTIES']['PRODUCTS']['VALUE'] ?? []))));
 // карточка-ссылка для подборок в статье: без корзины, вся ведёт в товар
 $mini = fn($p) => '<article class="pc pc--mini" data-pc="' . $e($p['id']) . '"><a class="pc__lnk" href="' . $e($p['url']) . '">'
-    . '<span class="pc__ph">' . ($p['img'] ? '<img src="' . $e($p['img']) . '" alt="" loading="lazy" decoding="async">' : '') . '</span>'
+    . '<span class="pc__ph' . (!empty($p['card']) ? ' pc__ph--full' : '') . '">' . ($p['img'] ? '<img src="' . $e($p['card'] ?? $p['img']) . '" alt="" loading="lazy" decoding="async">' : '') . '</span>'
     . '<span class="pc__t"><span>' . $e($p['n']) . '</span></span><span class="pc__pr">' . (!empty($p['old']) ? '<span class="price--old">' . bt_fmt($p['old']) . '</span>' : '')
     . '<span class="price">' . ($p['p'] ? bt_fmt($p['p']) : 'По запросу') . (!empty($p['unit']) ? '<s>' . $e($p['unit']) . '</s>' : (!empty($p['bulk']) ? '<s>за кг</s>' : '')) . '</span></span></a></article>';
 // товары внутри текста перед подзаголовком из поля статьи; подзаголовок не нашёлся, блок внизу, как раньше

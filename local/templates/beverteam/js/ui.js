@@ -374,7 +374,7 @@ window.BT_card = function(m){
       <button class="pc__fav" aria-pressed="false" title="В избранное" aria-label="В избранное">${I.heart}</button>
       ${m.rent?'':`<button class="pc__cmpi" aria-pressed="false" title="Сравнить" aria-label="Сравнить">${I.compare}</button>`}
     </div>
-    <a class="pc__ph" href="${m.url}"><img src="${m.img}" alt="${m.n}" loading="lazy"></a>
+    <a class="pc__ph${m.card?' pc__ph--full':''}" href="${m.url}"><img src="${m.card||m.img}" alt="${m.n}" loading="lazy"></a>
     <div class="pc__meta">${m.rv?`<a class="pc__rv" href="${m.url}#reviews">${I.star}<b>${String(m.rv[0]).replace('.',',')}</b><span>· ${m.rv[1]} ${m.rv[1]%10===1&&m.rv[1]%100!==11?'отзыв':(m.rv[1]%10>=2&&m.rv[1]%10<=4&&(m.rv[1]%100<10||m.rv[1]%100>=20)?'отзыва':'отзывов')}</span></a>`:''}<span class="pc__stock${m.stock?'':' pc__stock--no'}">${m.stock?'В наличии':'Под заказ'}</span></div>
     <div class="pc__t th th3"><a href="${m.url}" itemprop="url">${m.n}</a></div>
     <p class="pc__par">${m.par}</p>

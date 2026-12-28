@@ -261,8 +261,9 @@ input:not([type=radio],[type=checkbox],[type=range]):focus,textarea:focus,select
 .pc__acts .pc__fav[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--lime)}
 .pc__fav[aria-pressed=true] svg{fill:currentColor}
 .pc__acts .pc__cmpi[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
-.pc__ph{height:180px;display:grid;place-items:center;margin:6px 0 12px;background:var(--paper);border-radius:var(--rad-s);overflow:hidden}
+.pc__ph{position:relative;height:180px;display:grid;place-items:center;margin:6px 0 12px;background:#E2E0D5;border-radius:var(--rad-s);overflow:hidden}
 .pc__ph img{max-height:160px;width:auto;mix-blend-mode:multiply}
+.pc .pc__ph--full img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;mix-blend-mode:normal}
 .pc h3,.pc .pc__t{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px;font-family:Manrope}
 .pc__par{font-size:12.5px;color:var(--gray);margin:0 0 10px;flex:1}
 .pc__sp{list-style:none;margin:0 0 12px;padding:0;font-size:13px}.pc__sp li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}.pc__sp span{color:var(--gray)}
@@ -719,7 +720,7 @@ input,textarea{caret-color:var(--ink)}
   .post__inprods{padding:18px 16px}
   .post__inprods .g3,.post__inprods .g3.is-2,.post__inprods .g3.is-1{grid-template-columns:1fr;gap:10px}
   .post .pc--mini .pc__lnk{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"ph t" "ph f";column-gap:12px;row-gap:6px;align-items:center}
-  .pc--mini .pc__ph{grid-area:ph;height:76px;margin:0}.pc--mini .pc__ph img{max-height:70px}
+  .pc--mini .pc__ph{grid-area:ph;height:76px;aspect-ratio:auto;margin:0}.pc--mini .pc__ph img{max-height:70px}
   .pc--mini .pc__t{grid-area:t;margin:0;font-size:14px}
   .pc--mini .pc__pr{grid-area:f;margin:0;padding:0;border:0}
 }
@@ -1216,8 +1217,8 @@ input,textarea{caret-color:var(--ink)}
 @media(max-width:640px){
   /* компактная карточка: цена и кнопка — в первом экране каталога */
   .pc{padding:13px}
-  .pc__ph{height:132px;margin:4px 0 10px}
-  .pc__ph img{max-height:118px}
+  .pc__ph{height:auto;aspect-ratio:8/5;margin:4px 0 10px}
+  .pc__ph img{max-height:160px}
   .pc h3,.pc .pc__t{font-size:14px}
   .pc__scales{gap:6px 12px;margin-bottom:16px}
   .packs button{flex:1 1 0;min-width:0;padding-inline:4px}
