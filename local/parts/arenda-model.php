@@ -15,7 +15,7 @@ $form = bt_block('rent_form');
 $others = array_values(array_filter(bt_rent_models(), fn($x) => $x['id'] !== $m['id']));
 $data = bt_catalog_data();
 
-$photos = $specs = $tech = [];
+$photos = $specs = $tech = $gallery = [];
 $about = '';
 $specCodes = ['SCREEN' => 'Экран', 'WATER_SUPPLY' => 'Подключение к водопроводу', 'WATER_TANK' => 'Бак для воды', 'BEAN_HOPPER' => 'Бункер зерна', 'TELEMETRY' => 'Онлайн-телеметрия', 'MDB' => 'Платёжный терминал', 'DIMENSIONS' => 'Габариты, Ш×Г×В'];
 $code = basename(rtrim($m['url'], '/'));
@@ -24,8 +24,8 @@ if ($code !== '' && Loader::includeModule('iblock')) {
     if ($ob) {
         $f = $ob->GetFields();
         $p = $ob->GetProperties();
-        $files = array_values(array_filter(array_merge([(int)$f['DETAIL_PICTURE']], (array)($p['MORE_PHOTO']['VALUE'] ?? []))));
-        $photos = array_map(fn($id) => ['big' => bt_img($id, 900, 900), 'full' => bt_img($id, 1800, 1800), 'th' => bt_img($id, 116, 116, BX_RESIZE_IMAGE_EXACT)], $files);
+        $gallery = bt_gallery((int)$f['DETAIL_PICTURE'], $p);
+        $photos = array_map(fn($id) => ['big' => bt_img($id, 900, 900), 'full' => bt_img($id, 1800, 1800), 'th' => bt_img($id, 116, 116, BX_RESIZE_IMAGE_EXACT)], $gallery['files']);
         foreach ($specCodes as $c => $t) {
             $v = $p[$c]['VALUE'] ?? '';
             $specs[$t] = !is_array($v) && $v !== '' && $v !== false ? html_entity_decode((string)$v) : (in_array($c, ['SCREEN', 'WATER_SUPPLY', 'TELEMETRY', 'MDB'], true) ? 'Нет' : '');
@@ -76,7 +76,7 @@ $APPLICATION->AddHeadString('<script type="application/ld+json">' . json_encode(
   <?php bt_crumbs() ?>
 
   <div class="rmhero">
-    <div class="rmgal gal<?= count($photos) > 1 ? '' : ' gal--empty' ?>" data-rmgal>
+    <div class="rmgal gal<?= count($photos) > 1 ? '' : ' gal--empty' ?><?= !empty($gallery['own']) ? ' gal--full' : '' ?>" data-rmgal>
       <?php if (count($photos) > 1): ?>
       <div class="gal__side">
         <button class="gal__ar" type="button" aria-label="Предыдущие фото" data-rmgal-up><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>

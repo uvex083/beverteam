@@ -258,6 +258,13 @@ function bt_badge(string $b): string
     return '<span class="badge' . ($mod ? ' badge--' . $mod : '') . '">' . htmlspecialcharsbx($b) . '</span>';
 }
 
+// фото страницы товара: поле «Фото для страницы товара», если пусто – детальное фото и дополнительные
+function bt_gallery(int $detail, array $props): array
+{
+    $own = array_filter((array)($props['GALLERY']['VALUE'] ?? []));
+    return ['own' => (bool)$own, 'files' => array_values($own ?: array_filter(array_merge([$detail], (array)($props['MORE_PHOTO']['VALUE'] ?? []))))];
+}
+
 // Серверная копия BT_card() из ui.js («не в корзине»): разметку менять в обоих местах
 function bt_card(array $m, bool $eager = false): string
 {

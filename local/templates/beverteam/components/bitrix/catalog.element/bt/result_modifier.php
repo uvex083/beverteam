@@ -9,13 +9,14 @@ $html = fn(string $code) => trim((string)($pr[$code]['~VALUE']['TEXT'] ?? ''));
 
 $arResult['BT'] = bt_product((string)$id) ?? [];
 
-$files = array_filter(array_merge([$arResult['DETAIL_PICTURE']['ID'] ?? 0], (array)($pr['MORE_PHOTO']['VALUE'] ?? [])));
+$gallery = bt_gallery((int)($arResult['DETAIL_PICTURE']['ID'] ?? 0), $pr);
+$arResult['BT_OWN_PHOTOS'] = $gallery['own'];
 $arResult['BT_PHOTOS'] = array_map(fn($f) => [
     'big' => bt_img($f, 900, 900),
     'full' => bt_img($f, 1800, 1800),
     'th' => bt_img($f, 116, 116, BX_RESIZE_IMAGE_EXACT),
     'og' => CFile::ResizeImageGet($f, ['width' => 900, 'height' => 900])['src'] ?? '',
-], array_values($files));
+], $gallery['files']);
 
 $show = (array)\Bitrix\Iblock\Model\PropertyFeature::getDetailPageShowProperties((int)$arResult['IBLOCK_ID'], ['CODE' => 'Y']);
 $arResult['BT_SPECS'] = [];
