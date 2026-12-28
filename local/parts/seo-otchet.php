@@ -32,7 +32,7 @@ $brand = function (array $r) use ($e) {
     }
     // авто-пометка — по запросу из Метрики, а не по странице входа
     if ($r['TYPE'] !== 'visit' && $r['SOURCE'] === 'organic') {
-        $h .= '<span class="muted seor__q">' . ($r['PHRASE'] === null ? 'Запрос: ищем в Метрике' : ((string)$r['PHRASE'] === '' ? 'Запрос поисковик не передал' : 'Запрос: «' . $e($r['PHRASE']) . '»')) . '</span>';
+        $h .= '<span class="muted seor__q">' . ($r['PHRASE'] === null ? 'Запрос: ищем в Метрике' : ((string)$r['PHRASE'] === '' ? 'Запрос неизвестен' : 'Запрос: «' . $e($r['PHRASE']) . '»')) . '</span>';
     }
     return $h . '</form>';
 };

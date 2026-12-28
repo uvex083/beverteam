@@ -49,7 +49,7 @@ class Table extends \Bitrix\Main\ORM\Data\DataManager
             new Fields\StringField('BRAND_MANUAL', ['size' => 1, 'nullable' => true]),
             new Fields\FloatField('AMOUNT', ['nullable' => true]),
             new Fields\StringField('YM_UID', ['size' => 40]),
-            new Fields\StringField('PHRASE', ['size' => 255, 'nullable' => true]),      // запрос из Метрики: null — ещё не нашли визит, '' — запрос не передан
+            new Fields\StringField('PHRASE', ['size' => 255, 'nullable' => true]),      // запрос из Метрики: null — ещё ищем, '' — неизвестен
             new Fields\DatetimeField('PHRASE_AT', ['nullable' => true]),
         ];
     }
@@ -319,54 +319,121 @@ function totals(array $rows): array
 // брендовый запрос — название компании в любом написании; корни — опция bt/seo_brand_re
 function isBrandPhrase(string $phrase): bool
 {
-    $re = Option::get('bt', 'seo_brand_re', 'бэвер|бевер|бивер|bever|beaver');
+    $re = Option::get('bt', 'seo_brand_re', 'бэвер|бевер|бивер|bever|beaver|чичилан');
     return (bool)@preg_match('/' . str_replace('/', '\/', $re) . '/iu', $phrase);
 }
 
-// запрос последнего значимого входа — из Метрики по _ym_uid;
-// null — визита в Метрике ещё нет, '' — визит есть, запрос поисковик не передал
-function metrikaPhrase(string $uid, DateTime $at): ?string
+// запрос по отдельному визиту Метрика отдаёт только в выгрузках (Logs API)
+function metrikaLogs(string $method, string $path, array $q = []): string
 {
     $file = Option::get('bt', 'metrika_token_file', '');
     $token = $file !== '' && is_readable($file) ? trim((string)file_get_contents($file)) : '';
-    if ($token === '' || !ctype_digit($uid)) {
+    if ($token === '') {
         throw new \RuntimeException('нет токена Метрики');
     }
-    $http = new \Bitrix\Main\Web\HttpClient(['socketTimeout' => 10, 'streamTimeout' => 15]);
+    $http = new \Bitrix\Main\Web\HttpClient(['socketTimeout' => 10, 'streamTimeout' => 30]);
     $http->setHeader('Authorization', 'OAuth ' . $token);
-    $ts = $at->getTimestamp();
-    $json = $http->get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query([
-        'ids' => (int)Option::get('bt', 'metrika_counter', '110309111'), 'accuracy' => 'full', 'limit' => 1, 'sort' => '-ym:s:dateTime',
-        'date1' => date('Y-m-d', max($ts - DAYS * 86400, strtotime('2026-09-24'))), 'date2' => date('Y-m-d', $ts),
-        'metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:dateTime,ym:s:lastSignTrafficSource,ym:s:lastSignSearchPhrase',
-        'filters' => "ym:s:clientID=='$uid' AND ym:s:dateTime<='" . date('Y-m-d H:i:s', $ts) . "'",
-    ]));
-    if ($http->getStatus() !== 200 || !is_array($d = json_decode((string)$json, true))) {
-        throw new \RuntimeException('Метрика ответила ' . $http->getStatus() . ': ' . mb_substr((string)$json, 0, 200));
+    $url = 'https://api-metrika.yandex.net/management/v1/counter/' . (int)Option::get('bt', 'metrika_counter', '110309111') . '/' . $path . ($q ? '?' . http_build_query($q) : '');
+    $body = (string)($method === 'POST' ? $http->post($url) : $http->get($url));
+    if ($http->getStatus() !== 200) {
+        throw new \RuntimeException("Метрика, $path: " . $http->getStatus() . ' ' . mb_substr($body, 0, 200));
     }
-    $row = $d['data'][0]['dimensions'] ?? null;
-    if (!$row) {
-        return null;
-    }
-    return ($row[1]['id'] ?? '') === 'organic' ? mb_substr((string)($row[2]['name'] ?? ''), 0, 255) : '';
+    return $body;
 }
 
-// визит появляется в Метрике не сразу — повторяем раз в час двое суток
-function phraseAgent(): string
+// строки выгрузки → визиты из поиска по посетителям: [_ym_uid => [[время, запрос], …]]
+function parseVisits(string $tsv, array $visits = []): array
+{
+    $lines = explode("\n", trim($tsv));
+    $head = array_flip(explode("\t", strtolower(array_shift($lines))));
+    foreach ($lines as $l) {
+        $c = explode("\t", $l);
+        if (($c[$head['ym:s:lastsigntrafficsource']] ?? '') === 'organic') {
+            $visits[$c[$head['ym:s:clientid']]][] = [strtotime($c[$head['ym:s:datetime']]), trim($c[$head['ym:s:lastsignsearchphrase']])];
+        }
+    }
+    return $visits;
+}
+
+// null — визита нет, '' — визит есть, запрос не передан; 5 минут — запас на расхождение часов
+function matchPhrase(array $visits, int $entry): ?string
+{
+    $best = null;
+    foreach ($visits as $v) {
+        if ($v[0] <= $entry + 300 && $v[0] >= $entry - 86400 && (!$best || $v[0] > $best[0])) {
+            $best = $v;
+        }
+    }
+    return $best ? mb_substr($best[1], 0, 255) : null;
+}
+
+// один шаг: заказать выгрузку, а на следующем запуске забрать её, разобрать и удалить
+function phraseStep(array &$st): void
 {
     $now = time();
-    $rows = Table::getList(['select' => ['ID', 'YM_UID', 'CREATED', 'PHRASE_AT'], 'order' => ['ID' => 'ASC'], 'limit' => 20, 'filter' => [
-        '@TYPE' => ['order', 'lead'], '!=YM_UID' => '', '=PHRASE' => null, '<=CREATED' => DateTime::createFromTimestamp($now - 1200),
-        ['LOGIC' => 'OR', '=PHRASE_AT' => null, ['<=PHRASE_AT' => DateTime::createFromTimestamp($now - 3600), '>=CREATED' => DateTime::createFromTimestamp($now - 2 * 86400)]],
-    ]])->fetchAll();
+    $rows = [];
+    foreach (Table::getList(['select' => ['ID', 'YM_UID', 'CREATED', 'ENTRY_AT', 'ENGINE'], 'order' => ['ID' => 'ASC'], 'filter' => [
+        '@TYPE' => ['order', 'lead'], '=SOURCE' => 'organic', '=PHRASE' => null,
+        ['LOGIC' => 'OR', '=PHRASE_AT' => null, '<=PHRASE_AT' => DateTime::createFromTimestamp($now - 43200)],
+    ]])->fetchAll() as $r) {
+        // запросы передаёт только Яндекс, без _ym_uid визит не найти
+        if ($r['ENGINE'] !== 'yandex' || (string)$r['YM_UID'] === '' || !$r['ENTRY_AT']) {
+            Table::update($r['ID'], ['PHRASE' => '', 'PHRASE_AT' => new DateTime()]);
+        } elseif ($r['ENTRY_AT']->format('Y-m-d') < date('Y-m-d')) {
+            $rows[] = $r;
+        }
+    }
+    if (empty($st['id'])) {
+        if ($rows) {
+            $at = array_map(fn($r) => $r['ENTRY_AT']->getTimestamp(), $rows);
+            $q = ['date1' => date('Y-m-d', min($at) - 86400), 'date2' => date('Y-m-d', max($at))];
+            $log = json_decode(metrikaLogs('POST', 'logrequests', $q + ['source' => 'visits',
+                'fields' => 'ym:s:clientID,ym:s:dateTime,ym:s:lastsignTrafficSource,ym:s:lastsignSearchPhrase']), true);
+            $st = ['id' => (int)($log['log_request']['request_id'] ?? 0), 'at' => $now] + $q;
+        }
+        return;
+    }
+    $log = json_decode(metrikaLogs('GET', 'logrequest/' . $st['id']), true)['log_request'] ?? [];
+    if (($log['status'] ?? '') === 'created') {
+        return;
+    }
+    if (($log['status'] ?? '') !== 'processed') {
+        throw new \RuntimeException("Метрика, выгрузка {$st['id']}: " . ($log['status'] ?? 'нет статуса'));
+    }
+    $visits = [];
+    foreach ($log['parts'] ?? [] as $p) {
+        $visits = parseVisits(metrikaLogs('GET', "logrequest/{$st['id']}/part/" . (int)$p['part_number'] . '/download'), $visits);
+    }
     foreach ($rows as $r) {
-        try {
-            $p = metrikaPhrase((string)$r['YM_UID'], $r['CREATED']);
-        } catch (\Throwable $e) {
-            \CEventLog::Add(['SEVERITY' => 'WARNING', 'AUDIT_TYPE_ID' => 'BT_ATTR_METRIKA', 'MODULE_ID' => 'main', 'ITEM_ID' => (string)$r['ID'], 'DESCRIPTION' => $e->getMessage()]);
-            break;
+        $day = $r['ENTRY_AT']->format('Y-m-d');
+        if ($day <= $st['date1'] || $day > $st['date2']) {
+            continue;
+        }
+        $p = matchPhrase($visits[$r['YM_UID']] ?? [], $r['ENTRY_AT']->getTimestamp());
+        // визит появляется в Метрике не сразу — ищем пять суток
+        if ($p === null && $r['CREATED']->getTimestamp() < $now - 5 * 86400) {
+            $p = '';
         }
         Table::update($r['ID'], ['PHRASE' => $p, 'PHRASE_AT' => new DateTime()]);
+    }
+    metrikaLogs('POST', "logrequest/{$st['id']}/clean");
+    $st = [];
+}
+
+function phraseAgent(): string
+{
+    $st = json_decode(Option::get('bt', 'metrika_log', ''), true) ?: [];
+    if (($st['wait'] ?? 0) <= time()) {
+        $was = $st;
+        unset($st['wait']);
+        try {
+            phraseStep($st);
+        } catch (\Throwable $e) {
+            \CEventLog::Add(['SEVERITY' => 'WARNING', 'AUDIT_TYPE_ID' => 'BT_ATTR_METRIKA', 'MODULE_ID' => 'main', 'ITEM_ID' => (string)($st['id'] ?? ''), 'DESCRIPTION' => $e->getMessage()]);
+            // выгрузка не далась за сутки — начинаем заново
+            $st = (time() - ($st['at'] ?? 0) > 86400 ? [] : $st) + ['wait' => time() + 21600];
+        }
+        $st === $was || Option::set('bt', 'metrika_log', $st ? json_encode($st) : '');
     }
     return '\Bt\Attr\phraseAgent();';
 }
