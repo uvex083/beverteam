@@ -1130,6 +1130,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   const goal=(g,p)=>{try{if(window.BT_YM&&window.ym) ym(BT_YM,'reachGoal',g,p);}catch(e){}};
   /* время захода на сайт: первая страница, открытая в этой вкладке */
   let t0=performance.timeOrigin; try{ t0=+sessionStorage.getItem('bt_t0')||t0; sessionStorage.setItem('bt_t0',t0); }catch(e){}
+  /* поведение на странице для заявки: только счётчики, без содержания; движения и прокрутка — не чаще 5 раз в секунду */
+  const act={m:0,c:0,h:0,s:0,k:0,p:0}, actT={}, formT=new WeakMap();
+  const actHit=(k,gap)=>{const n=Date.now(); if(gap&&n-(actT[k]||0)<gap) return; actT[k]=n; act[k]++;};
+  const actOn=(t,fn)=>addEventListener(t,e=>{if(e.isTrusted) fn(e);},{capture:true,passive:true});
+  actOn('pointermove',e=>{if(e.pointerType==='mouse') actHit('m',200);});
+  actOn('pointerdown',e=>actHit(e.pointerType==='mouse'?'c':'h'));
+  actOn('scroll',()=>actHit('s',200));
+  actOn('input',e=>{if(e.target.closest?.('form[data-form]')&&!/^(checkbox|radio)$/.test(e.target.type)) actHit(/^(insertText|insertComposition|delete)/.test(e.inputType||'')?'k':'p');});
+  actOn('focusin',e=>{const f=e.target.closest?.('form[data-form]'); if(f&&!formT.has(f)) formT.set(f,Date.now());});
+  const actOf=f=>Object.entries({...act,w:navigator.webdriver?1:0,f:formT.has(f)?Math.round((Date.now()-formT.get(f))/1000):0}).map(([k,v])=>k+Math.min(v,99999)).join('.');
   document.addEventListener('submit',async e=>{
     const f=e.target.closest('form[data-form]'); if(!f) return;
     /* невалидную форму уже остановил общий обработчик submit */
@@ -1138,7 +1148,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const btn=f.querySelector('button[type=submit]'), fd=new FormData(f);
     /* код формы — папка заявок в админке и цель Метрики: одна форма — одна цель */
     const topic=String(fd.get('topic')||''), g=f.dataset.goal||goalOf(f.dataset.form,topic);
-    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g); fd.append('t',Math.max(0,Math.round(Date.now()-t0)));
+    fd.append('form',f.dataset.form); fd.append('page',location.pathname); fd.append('goal',g); fd.append('t',Math.max(0,Math.round(Date.now()-t0))); fd.append('act',actOf(f));
     f.dataset.busy='1'; if(btn) btn.disabled=true;
     try{
       const r=await fetch('/local/ajax/form.php',{method:'POST',body:fd,credentials:'same-origin'});

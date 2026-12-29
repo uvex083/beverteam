@@ -55,9 +55,10 @@ if ((string)$req->getPost('website') !== '') {
     bt_ip_hit('BT_HONEYPOT', 'form:' . mb_substr($form, 0, 40));
     $out(200, ['ok' => true, 'goal' => false]);
 }
-// человек не заполнит форму быстрее 3 с после открытия страницы; без поля t — старый скрипт из кэша, пропускаем
+// человек не заполнит форму быстрее 3 с после захода; время сервера главнее времени браузера, без обоих — пропускаем
 $t = (string)$req->getPost('t');
-if ($t !== '' && (int)$t < 3000) {
+$ms = bt_visit_ms() ?: $t;
+if ($t !== '' && (int)$t < 3000 || $ms !== '' && (int)$ms < 3000) {
     bt_ip_hit('BT_TOO_FAST', 'form:' . mb_substr($form, 0, 40));
     $out(200, ['ok' => true, 'goal' => false]);
 }
@@ -122,8 +123,8 @@ $goal = (string)$req->getPost('goal');
 $goal = ['bt_lead_arenda_model' => 'bt_lead_arenda', 'bt_lead_menu' => 'bt_lead_other'][$goal] ?? $goal;
 $sectionId = preg_match('/^bt_[a-z_]{2,40}$/', $goal) ? $folder($goal) : 0;
 $sectionId = $sectionId ?: $folder('bt_lead_other');
-$suspect = !$isAdmin && bt_lead_suspect($form, $d['email'], $d['message'], $t);
-$warn = $isAdmin || $suspect ? [] : bt_lead_warn($form, $d['message'], $t, $d['name'], $d['phone']);
+$suspect = !$isAdmin && bt_lead_suspect($form, $d['email'], $d['message'], $ms);
+$warn = $isAdmin || $suspect ? [] : bt_lead_warn($form, $d['message'], $ms, $d['name'], $d['phone']);
 $status = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'STATUS', 'XML_ID' => $suspect || $warn ? 'suspect' : 'new'])->Fetch();
 $el = new CIBlockElement();
 $id = (int)$el->Add([
@@ -131,7 +132,7 @@ $id = (int)$el->Add([
     'NAME' => $d['topic'] . ' — ' . ($d['name'] ?: $d['email']),
     'PROPERTY_VALUES' => ['CLIENT_NAME' => $d['name'], 'PHONE' => $d['phone'], 'EMAIL' => $d['email'], 'TOPIC' => $d['topic'],
         'MESSAGE' => $d['message'], 'PAGE' => $d['page'], 'IP' => $ip, 'USER_ID' => $USER->IsAuthorized() ? (int)$USER->GetID() : '',
-        'STATUS' => $status ? (int)$status['ID'] : false],
+        'STATUS' => $status ? (int)$status['ID'] : false, 'BEHAVIOR' => bt_lead_behavior((string)$req->getPost('act'), $t)],
 ]);
 if (!$id) {
     $out(500, ['ok' => false, 'error' => 'save']);

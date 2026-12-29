@@ -87,6 +87,13 @@ if ($st && !CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'S
     $apply and ((new CIBlockPropertyEnum())->Add(['PROPERTY_ID' => $st['ID'], 'XML_ID' => 'suspect', 'VALUE' => 'Подозрительная', 'SORT' => 40]) or die("suspect\n"));
 }
 
+// время на сайте и действия посетителя, пишет form.php
+if (!CIBlockProperty::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => 'BEHAVIOR'])->Fetch()) {
+    $say('свойство BEHAVIOR «Поведение на сайте»');
+    $apply and ((new CIBlockProperty())->Add(['IBLOCK_ID' => $ibId, 'CODE' => 'BEHAVIOR', 'NAME' => 'Поведение на сайте', 'SORT' => 190,
+        'PROPERTY_TYPE' => 'S', 'ROW_COUNT' => 3, 'COL_COUNT' => 80, 'ACTIVE' => 'Y']) or die("BEHAVIOR\n"));
+}
+
 // колонки и порядок списка: новые сверху, статус и телефон сразу (общая настройка и у каждого пользователя)
 if ($st) {
     $pid = fn($code) => (int)(CIBlockProperty::GetList([], ['IBLOCK_ID' => $ibId, 'CODE' => $code])->Fetch()['ID'] ?? 0);

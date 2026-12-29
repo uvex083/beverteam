@@ -1729,6 +1729,42 @@ function bt_ip_hit(string $type, string $item = ''): void
     CEventLog::Add(['SEVERITY' => 'SECURITY', 'AUDIT_TYPE_ID' => $type, 'MODULE_ID' => 'main', 'ITEM_ID' => $item, 'DESCRIPTION' => '']);
 }
 
+// Начало захода и число страниц — в сессии; запросы скриптов за страницей (fetch) не считаем
+function bt_visit_track(): void
+{
+    if (defined('ADMIN_SECTION') || PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== ''
+        || !in_array($_SERVER['HTTP_SEC_FETCH_DEST'] ?? 'document', ['document', 'iframe'], true)) {
+        return;
+    }
+    $v = $_SESSION['BT_VISIT'] ?? ['t' => (float)$_SERVER['REQUEST_TIME_FLOAT'], 'n' => 0];
+    $v['n']++;
+    $_SESSION['BT_VISIT'] = $v;
+}
+
+// мс от первой страницы захода по часам сервера; пусто — захода в сессии нет
+function bt_visit_ms(): string
+{
+    $t = (float)($_SESSION['BT_VISIT']['t'] ?? 0);
+    return $t > 0 ? (string)max(1, (int)round((microtime(true) - $t) * 1000)) : '';
+}
+
+// Поведение посетителя для карточки заявки: $act — счётчики из ui.js, $t — мс от захода по часам браузера
+function bt_lead_behavior(string $act, string $t): string
+{
+    $server = bt_visit_ms();
+    $s = intdiv((int)($server ?: $t), 1000);
+    $out = $server === '' && $t === '' ? 'Время на сайте неизвестно' : "На сайте $s с";
+    if ($server !== '' && $t !== '' && abs((int)$server - (int)$t) > 10000) {
+        $out .= ' (по часам браузера ' . intdiv((int)$t, 1000) . ' с)';
+    }
+    $out .= ', страниц: ' . (int)($_SESSION['BT_VISIT']['n'] ?? 0) . '. ';
+    if (!preg_match('/^m(\d{1,5})\.c(\d{1,5})\.h(\d{1,5})\.s(\d{1,5})\.k(\d{1,5})\.p(\d{1,5})\.w([01])\.f(\d{1,5})$/D', $act, $m)) {
+        return $out . 'Действия на странице не переданы';
+    }
+    return $out . "Форму заполнял $m[8] с: набрано знаков $m[5], вставок и автозаполнений $m[6]. "
+        . "На странице с формой: движений мыши $m[1], кликов $m[2], касаний $m[3], прокруток $m[4]." . ($m[7] ? ' Браузером управляет программа' : '');
+}
+
 // похоже на бота: форма на главной, прямой заход и e-mail вида «слово + цифры + пара букв» либо пустой текст и отправка быстрее 15 с
 function bt_lead_suspect(string $form, string $email, string $message, string $ms): bool
 {

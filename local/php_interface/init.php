@@ -49,6 +49,7 @@ AddEventHandler('iblock', 'OnAfterIBlockPropertyUpdate', 'bt_enum_codes_on_save'
 
 require_once __DIR__ . '/include/bt_attr.php';
 AddEventHandler('main', 'OnEpilog', 'Bt\\Attr\\track');
+AddEventHandler('main', 'OnEpilog', 'bt_visit_track');
 AddEventHandler('iblock', 'OnAfterIBlockElementAdd', 'Bt\\Attr\\onLeadAdd');
 \Bitrix\Main\EventManager::getInstance()->addEventHandler('sale', 'OnSaleOrderSaved', 'Bt\\Attr\\onOrderSaved');
 
