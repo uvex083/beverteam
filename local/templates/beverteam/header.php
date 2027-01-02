@@ -34,7 +34,6 @@ $home = $APPLICATION->GetCurPage(false) === '/';
 <title><?php $APPLICATION->ShowTitle() ?></title>
 <link rel="preload" href="<?= SITE_TEMPLATE_PATH ?>/fonts/Unbounded-3959e2.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="<?= SITE_TEMPLATE_PATH ?>/fonts/Manrope-e5e254.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="<?= SITE_TEMPLATE_PATH ?>/brand/apple-touch-icon.png"><link rel="manifest" href="<?= SITE_TEMPLATE_PATH ?>/brand/site.webmanifest">
-<meta name="yandex-verification" content="36480871fc540413">
 <meta name="yandex-verification" content="3fc98f4356c041a5">
 <?php $APPLICATION->AddBufferContent('bt_og') ?><?= bt_org_ld() ?>
 <?php $APPLICATION->ShowHead() ?>

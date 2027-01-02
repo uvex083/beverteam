@@ -333,7 +333,7 @@ function metrikaLogs(string $method, string $path, array $q = []): string
     }
     $http = new \Bitrix\Main\Web\HttpClient(['socketTimeout' => 10, 'streamTimeout' => 30]);
     $http->setHeader('Authorization', 'OAuth ' . $token);
-    $url = 'https://api-metrika.yandex.net/management/v1/counter/' . (int)Option::get('bt', 'metrika_counter', '110309111') . '/' . $path . ($q ? '?' . http_build_query($q) : '');
+    $url = 'https://api-metrika.yandex.net/management/v1/counter/' . (int)Option::get('bt', 'metrika_counter', '116847958') . '/' . $path . ($q ? '?' . http_build_query($q) : '');
     $body = (string)($method === 'POST' ? $http->post($url) : $http->get($url));
     if ($http->getStatus() !== 200) {
         throw new \RuntimeException("Метрика, $path: " . $http->getStatus() . ' ' . mb_substr($body, 0, 200));
