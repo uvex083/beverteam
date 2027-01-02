@@ -1699,15 +1699,16 @@ function bt_home_tiles(): array
         $subs = (int)(($s['RIGHT_MARGIN'] - $s['LEFT_MARGIN'] - 1) / 2);
         $tiles[] = [
             'id' => (int)$s['ID'], 'name' => $s['~NAME'], 'url' => $s['~SECTION_PAGE_URL'],
-            'img' => bt_img($s['PICTURE'], 400, 300), 'icon' => $icons[$s['CODE']] ?? 'cup',
+            'img' => bt_img($s['PICTURE'], 852, 600), 'icon' => $icons[$s['CODE']] ?? 'cup',
             'note' => $subs ? $plural($subs, ['категория', 'категории', 'категорий']) : $plural((int)$s['ELEMENT_CNT'], ['модель', 'модели', 'моделей']),
         ];
     }
     $rent = bt_rent_models();
     if ($rent) {
-        // аренда — после кофемашин, как в меню
+        // аренда — после кофемашин, как в меню; картинка — поле «Изображение» инфоблока аренды
+        $rentPic = bt_img(\CIBlock::GetArrayByID(bt_iblock('rent'), 'PICTURE'), 852, 600);
         array_splice($tiles, min(3, count($tiles)), 0, [[
-            'id' => 0, 'name' => 'Аренда кофемашин', 'url' => '/arenda-kofemashin/', 'img' => $rent[0]['img'], 'icon' => 'rent',
+            'id' => 0, 'name' => 'Аренда кофемашин', 'url' => '/arenda-kofemashin/', 'img' => $rentPic ?: $rent[0]['img'], 'icon' => 'rent',
             'note' => 'от ' . bt_fmt(min(array_column($rent, 'price'))) . '/мес',
         ]]);
     }
